@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Wizualny edytor grafów i implementacja transformacji Single Pushout."
+    />
+    <title>SPO | Edytor transformacji grafowych</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232356d8'/%3E%3Ccircle cx='16' cy='32' r='6' fill='white'/%3E%3Ccircle cx='48' cy='16' r='6' fill='white'/%3E%3Ccircle cx='48' cy='48' r='6' fill='white'/%3E%3Cpath d='m21 29 21-10M21 35l21 10' stroke='white' stroke-width='4'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Przejdź do edytora</a>
+
+    <header class="app-header">
+      <div class="brand" aria-label="Edytor SPO">
+        <strong class="brand-short">SPO</strong>
+        <div>
+          <strong>Edytor transformacji grafowych</strong>
+          <span>Single pushout</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <details class="file-menu">
+          <summary class="button button-quiet">Plik</summary>
+          <div class="file-menu-popover">
+            <button id="sample-button" type="button">Wczytaj przykład</button>
+            <button id="json-button" type="button">Edytuj JSON</button>
+            <button id="csv-button" type="button">Pobierz macierz CSV</button>
+          </div>
+        </details>
+        <button class="button button-primary" id="find-button" type="button">
+          Znajdź dopasowania
+        </button>
+      </div>
+    </header>
+
+    <main id="workspace" class="workspace">
+      <section class="graph-stage" aria-label="Edytor grafu">
+        <div class="stage-topbar">
+          <div class="graph-tabs" role="tablist" aria-label="Edytowane grafy">
+            <button class="graph-tab is-active" data-tab="graph" role="tab" type="button">
+              <span class="tab-copy"><strong>Graf G</strong><small>graf wejściowy</small></span>
+              <span class="tab-count" data-count-for="graph">0 węzłów, 0 krawędzi</span>
+            </button>
+            <button class="graph-tab" data-tab="left" role="tab" type="button">
+              <span class="tab-copy"><strong>Lewa strona L</strong><small>fragment do znalezienia</small></span>
+              <span class="tab-count" data-count-for="left">0 węzłów, 0 krawędzi</span>
+            </button>
+            <button class="graph-tab" data-tab="right" role="tab" type="button">
+              <span class="tab-copy"><strong>Prawa strona R</strong><small>fragment wynikowy</small></span>
+              <span class="tab-count" data-count-for="right">0 węzłów, 0 krawędzi</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-shell">
+          <nav class="tool-rail" aria-label="Narzędzia grafu">
+            <button class="tool-button is-active" data-tool="select" type="button" title="Zaznacz i przesuń (V)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 13 8-6 2-3 6z"></path></svg>
+              <span>Zaznacz</span>
+            </button>
+            <button class="tool-button" data-tool="node" type="button" title="Dodaj wierzchołek (N)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 8v8M8 12h8"></path></svg>
+              <span>Węzeł</span>
+            </button>
+            <button class="tool-button" data-tool="edge" type="button" title="Dodaj krawędź (E)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="17" r="2.5"></circle><circle cx="19" cy="7" r="2.5"></circle><path d="m7 15 9.5-6.5M13 8h4v4"></path></svg>
+              <span>Krawędź</span>
+            </button>
+            <button class="tool-button" data-tool="delete" type="button" title="Usuń element (D)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M8 10v7M12 10v7M16 10v7M7 7l1 14h8l1-14"></path></svg>
+              <span>Usuń</span>
+            </button>
+            <div class="tool-separator"></div>
+            <button class="tool-button" id="fit-button" type="button" title="Rozmieść automatycznie">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path></svg>
+              <span>Rozmieść</span>
+            </button>
+          </nav>
+
+          <div class="canvas-wrap">
+            <svg
+              id="graph-canvas"
+              class="graph-canvas"
+              viewBox="0 0 1000 640"
+              role="application"
+              aria-label="Płótno edytora grafu"
+              tabindex="0"
+            ></svg>
+            <div class="canvas-instruction" id="canvas-instruction">
+              Kliknij element, aby go edytować. Przeciągnij węzeł, aby zmienić położenie.
+            </div>
+            <div class="legend" id="rule-legend" hidden>
+              <span><i class="legend-dot preserve"></i>zachowany</span>
+              <span><i class="legend-dot remove"></i>usuwany</span>
+              <span><i class="legend-dot add"></i>dodawany</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-label="Panel właściwości">
+        <section class="inspector-section property-section">
+          <div class="section-heading">
+            <div>
+              <h2>Właściwości</h2>
+              <p id="selection-caption">Nic nie zaznaczono</p>
+            </div>
+            <button class="icon-button danger" id="delete-selected" type="button" title="Usuń zaznaczenie" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M8 10v7M12 10v7M16 10v7M7 7l1 14h8l1-14"></path></svg>
+            </button>
+          </div>
+
+          <div class="empty-property" id="empty-property">
+            <svg viewBox="0 0 80 52" aria-hidden="true">
+              <circle cx="13" cy="26" r="7"></circle><circle cx="67" cy="12" r="7"></circle><circle cx="67" cy="40" r="7"></circle><path d="m20 23 39-9M20 29l39 9"></path>
+            </svg>
+            <p>Kliknij węzeł lub krawędź, aby zmienić jego dane.</p>
+          </div>
+
+          <form id="property-form" class="property-form" hidden>
+            <label>
+              Identyfikator
+              <input id="property-id" name="id" autocomplete="off" required />
+            </label>
+            <label>
+              Etykieta
+              <input id="property-label" name="label" autocomplete="off" />
+            </label>
+            <div id="edge-endpoints" class="endpoint-grid" hidden>
+              <label>
+                Początek
+                <select id="property-source" name="source"></select>
+              </label>
+              <label>
+                Koniec
+                <select id="property-target" name="target"></select>
+              </label>
+            </div>
+            <label>
+              Atrybuty JSON
+              <textarea id="property-attributes" name="attributes" rows="5" spellcheck="false">{}</textarea>
+            </label>
+            <button class="button button-secondary full-width" type="submit">Zapisz właściwości</button>
+          </form>
+        </section>
+
+        <section class="inspector-section mapping-section" id="mapping-section" hidden>
+          <div class="section-heading mapping-heading">
+            <div>
+              <h2>Co zachować</h2>
+              <p>Połącz elementy L z elementami R.</p>
+            </div>
+            <button class="text-button" id="auto-map-button" type="button">Te same ID</button>
+          </div>
+          <div id="mapping-list" class="mapping-list"></div>
+        </section>
+      </aside>
+
+      <section class="match-tray" id="match-tray" aria-label="Dopasowania reguły" hidden>
+        <div class="match-tray-copy">
+          <h2>Dopasowania L w G</h2>
+          <p id="match-summary">Uruchom wyszukiwanie, aby wybrać miejsce transformacji.</p>
+        </div>
+        <div class="match-list" id="match-list"></div>
+        <button class="button button-apply" id="apply-button" type="button" disabled>
+          Zastosuj wybrane SPO
+        </button>
+      </section>
+    </main>
+
+    <dialog id="json-dialog" class="json-dialog">
+      <form method="dialog" class="dialog-card" id="json-form">
+        <div class="dialog-heading">
+          <div>
+            <h2>Projekt JSON</h2>
+            <p>Edytuj lub wczytaj graf G oraz obie strony reguły.</p>
+          </div>
+          <button class="icon-button" value="cancel" aria-label="Zamknij" type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
+        </div>
+        <textarea id="json-editor" spellcheck="false" aria-label="Kod JSON projektu"></textarea>
+        <p class="dialog-error" id="json-error" role="alert"></p>
+        <div class="dialog-actions">
+          <label class="button button-quiet file-button">
+            Wczytaj plik
+            <input id="json-file-input" type="file" accept="application/json,.json" />
+          </label>
+          <button class="button button-quiet" id="download-json-button" type="button">Pobierz JSON</button>
+          <button class="button button-primary" id="import-json-button" type="button">Sprawdź i zastosuj</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

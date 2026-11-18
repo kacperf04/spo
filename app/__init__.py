@@ -1,0 +1,2 @@
+"""SPO graph transformation application."""
+
