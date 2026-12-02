@@ -3,15 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Wizualny edytor grafów i implementacja transformacji Single Pushout."
-    />
+    <meta name="description" content="Wizualny edytor grafów i implementacja transformacji Single Pushout." />
     <title>SPO | Edytor transformacji grafowych</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232356d8'/%3E%3Ccircle cx='16' cy='32' r='6' fill='white'/%3E%3Ccircle cx='48' cy='16' r='6' fill='white'/%3E%3Ccircle cx='48' cy='48' r='6' fill='white'/%3E%3Cpath d='m21 29 21-10M21 35l21 10' stroke='white' stroke-width='4'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <!-- Shared SVG definitions (markers and grid) used by every canvas. -->
+    <svg class="svg-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="minor-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M 24 0 L 0 0 0 24" class="graph-grid-minor" fill="none"></path>
+        </pattern>
+        <pattern id="major-grid" width="120" height="120" patternUnits="userSpaceOnUse">
+          <rect width="120" height="120" fill="url(#minor-grid)"></rect>
+          <path d="M 120 0 L 0 0 0 120" class="graph-grid-major" fill="none"></path>
+        </pattern>
+        <marker id="arrow-default" markerWidth="10" markerHeight="10" refX="8.5" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#6f7d8f"></path></marker>
+        <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8.5" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#2457c5"></path></marker>
+        <marker id="arrow-red" markerWidth="10" markerHeight="10" refX="8.5" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#c23b45"></path></marker>
+        <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="8.5" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#16856b"></path></marker>
+        <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="8.5" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#d9822b"></path></marker>
+      </defs>
+    </svg>
+
     <a class="skip-link" href="#workspace">Przejdź do edytora</a>
 
     <header class="app-header">
@@ -19,51 +34,79 @@
         <strong class="brand-short">SPO</strong>
         <div>
           <strong>Edytor transformacji grafowych</strong>
-          <span>Single pushout</span>
+          <span id="project-title">Single pushout</span>
         </div>
       </div>
 
+      <div class="history-controls" aria-label="Historia produkcji">
+        <button class="button button-quiet" id="undo-button" type="button" title="Cofnij ostatnią produkcję (Ctrl+Z)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
+          Cofnij
+        </button>
+        <span class="history-position" id="history-position">krok 0 / 0</span>
+        <button class="button button-quiet" id="redo-button" type="button" title="Ponów produkcję (Ctrl+Shift+Z)">
+          Ponów
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path></svg>
+        </button>
+      </div>
+
       <div class="header-actions">
+        <button class="button button-quiet" id="examples-button" type="button">Przykłady i testy</button>
         <details class="file-menu">
           <summary class="button button-quiet">Plik</summary>
           <div class="file-menu-popover">
-            <button id="sample-button" type="button">Wczytaj przykład</button>
-            <button id="json-button" type="button">Edytuj JSON</button>
-            <button id="csv-button" type="button">Pobierz macierz CSV</button>
+            <button id="new-project-button" type="button">Nowy pusty projekt</button>
+            <button id="json-button" type="button">Edytuj / wczytaj JSON</button>
+            <button id="download-json-menu-button" type="button">Pobierz projekt JSON</button>
+            <button id="csv-button" type="button">Pobierz macierz CSV grafu G</button>
           </div>
         </details>
-        <button class="button button-primary" id="find-button" type="button">
-          Znajdź dopasowania
-        </button>
       </div>
     </header>
 
     <main id="workspace" class="workspace">
-      <section class="graph-stage" aria-label="Edytor grafu">
-        <div class="stage-topbar">
-          <div class="graph-tabs" role="tablist" aria-label="Edytowane grafy">
-            <button class="graph-tab is-active" data-tab="graph" role="tab" type="button">
-              <span class="tab-copy"><strong>Graf G</strong><small>graf wejściowy</small></span>
-              <span class="tab-count" data-count-for="graph">0 węzłów, 0 krawędzi</span>
-            </button>
-            <button class="graph-tab" data-tab="left" role="tab" type="button">
-              <span class="tab-copy"><strong>Lewa strona L</strong><small>fragment do znalezienia</small></span>
-              <span class="tab-count" data-count-for="left">0 węzłów, 0 krawędzi</span>
-            </button>
-            <button class="graph-tab" data-tab="right" role="tab" type="button">
-              <span class="tab-copy"><strong>Prawa strona R</strong><small>fragment wynikowy</small></span>
-              <span class="tab-count" data-count-for="right">0 węzłów, 0 krawędzi</span>
-            </button>
+      <!-- Left: productions, scenario, history -->
+      <aside class="sidebar" aria-label="Produkcje i historia">
+        <section class="side-section">
+          <div class="side-heading">
+            <h2>Produkcje</h2>
+            <div class="side-actions">
+              <button class="text-button" id="add-production" type="button">+ Nowa</button>
+              <button class="text-button" id="duplicate-production" type="button">Duplikuj</button>
+              <button class="text-button danger" id="delete-production" type="button">Usuń</button>
+            </div>
           </div>
-        </div>
+          <ul class="production-list" id="production-list"></ul>
+        </section>
 
-        <div class="editor-shell">
-          <nav class="tool-rail" aria-label="Narzędzia grafu">
+        <section class="side-section" id="scenario-section" hidden>
+          <div class="side-heading">
+            <h2>Scenariusz przykładu</h2>
+            <button class="text-button" id="scenario-reset" type="button">Od początku</button>
+          </div>
+          <p class="scenario-description" id="scenario-description"></p>
+          <ol class="scenario-steps" id="scenario-steps"></ol>
+          <button class="button button-secondary full-width" id="scenario-next" type="button">Przygotuj następny krok</button>
+        </section>
+
+        <section class="side-section history-section">
+          <div class="side-heading">
+            <h2>Historia</h2>
+            <button class="text-button" id="clear-history" type="button">Wyczyść</button>
+          </div>
+          <ol class="history-list" id="history-list"></ol>
+        </section>
+      </aside>
+
+      <!-- Center: production L → R and graph G on one page -->
+      <section class="stage" id="stage">
+        <div class="stage-toolbar">
+          <div class="tool-group" role="toolbar" aria-label="Narzędzia grafu">
             <button class="tool-button is-active" data-tool="select" type="button" title="Zaznacz i przesuń (V)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 13 8-6 2-3 6z"></path></svg>
               <span>Zaznacz</span>
             </button>
-            <button class="tool-button" data-tool="node" type="button" title="Dodaj wierzchołek (N)">
+            <button class="tool-button" data-tool="node" type="button" title="Dodaj węzeł (N)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 8v8M8 12h8"></path></svg>
               <span>Węzeł</span>
             </button>
@@ -75,36 +118,120 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M8 10v7M12 10v7M16 10v7M7 7l1 14h8l1-14"></path></svg>
               <span>Usuń</span>
             </button>
-            <div class="tool-separator"></div>
-            <button class="tool-button" id="fit-button" type="button" title="Rozmieść automatycznie">
+            <span class="tool-separator"></span>
+            <button class="tool-button" id="fit-button" type="button" title="Rozmieść węzły aktywnego grafu na okręgu">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path></svg>
               <span>Rozmieść</span>
             </button>
-          </nav>
+          </div>
+          <p class="tool-hint" id="tool-hint"></p>
+          <div class="layout-switch" role="radiogroup" aria-label="Układ widoku">
+            <button data-layout="split" type="button" role="radio">Produkcja + G</button>
+            <button data-layout="production" type="button" role="radio">Produkcja</button>
+            <button data-layout="graph" type="button" role="radio">Graf G</button>
+          </div>
+        </div>
 
-          <div class="canvas-wrap">
-            <svg
-              id="graph-canvas"
-              class="graph-canvas"
-              viewBox="0 0 1000 640"
-              role="application"
-              aria-label="Płótno edytora grafu"
-              tabindex="0"
-            ></svg>
-            <div class="canvas-instruction" id="canvas-instruction">
-              Kliknij element, aby go edytować. Przeciągnij węzeł, aby zmienić położenie.
+        <section class="panel production-panel" aria-label="Produkcja">
+          <header class="panel-header">
+            <div class="production-title">
+              <span class="panel-kicker">Produkcja</span>
+              <input id="production-name" class="production-name" aria-label="Nazwa produkcji" autocomplete="off" />
+              <input id="production-description" class="production-description" aria-label="Opis produkcji" placeholder="opis produkcji (opcjonalnie)" autocomplete="off" />
             </div>
-            <div class="legend" id="rule-legend" hidden>
-              <span><i class="legend-dot preserve"></i>zachowany</span>
+            <div class="legend">
+              <span><i class="legend-dot preserve"></i>zachowany (numer = para L↔R)</span>
               <span><i class="legend-dot remove"></i>usuwany</span>
               <span><i class="legend-dot add"></i>dodawany</span>
             </div>
+          </header>
+          <div class="production-body">
+            <div class="pane" data-pane="left">
+              <div class="pane-caption"><strong>L</strong> lewa strona · szukany wzorzec <span class="pane-count" data-count-for="left"></span></div>
+              <svg id="canvas-left" class="graph-canvas" role="application" aria-label="Lewa strona produkcji L" tabindex="0"></svg>
+            </div>
+            <div class="production-arrow" aria-hidden="true">
+              <svg viewBox="0 0 40 24"><path d="M2 12h32M26 4l8 8-8 8"></path></svg>
+              <span id="production-arrow-label">P1</span>
+            </div>
+            <div class="pane" data-pane="right">
+              <div class="pane-caption"><strong>R</strong> prawa strona · wynik zamiany <span class="pane-count" data-count-for="right"></span></div>
+              <svg id="canvas-right" class="graph-canvas" role="application" aria-label="Prawa strona produkcji R" tabindex="0"></svg>
+            </div>
           </div>
-        </div>
+        </section>
+
+        <section class="panel graph-panel" aria-label="Graf G">
+          <header class="panel-header">
+            <div>
+              <span class="panel-kicker">Graf roboczy</span>
+              <h2>G <small id="graph-subtitle"></small></h2>
+            </div>
+            <div class="graph-actions">
+              <button class="button button-quiet" id="trace-button" type="button" title="Odtwórz krok po kroku, jak algorytm szuka dopasowań L w G">
+                Animuj wyszukiwanie
+              </button>
+              <button class="button button-primary" id="find-button" type="button">Znajdź dopasowania</button>
+            </div>
+          </header>
+          <div class="pane graph-pane" data-pane="graph">
+            <span class="pane-count floating" data-count-for="graph"></span>
+            <svg id="canvas-graph" class="graph-canvas" role="application" aria-label="Graf G" tabindex="0"></svg>
+            <div class="preview-badge" id="preview-badge" hidden>Podgląd · edycja wyłączona</div>
+          </div>
+
+          <div class="match-tray" id="match-tray" hidden>
+            <div class="match-tray-copy">
+              <h3>Dopasowania L w G</h3>
+              <p id="match-summary"></p>
+            </div>
+            <div class="match-list" id="match-list"></div>
+            <div class="match-actions">
+              <button class="button button-quiet" id="step-button" type="button" disabled>Krok po kroku</button>
+              <button class="button button-primary" id="apply-button" type="button" disabled>Zastosuj produkcję</button>
+            </div>
+          </div>
+
+          <div class="player" id="player" hidden>
+            <div class="player-progress"><span id="player-progress-bar"></span></div>
+            <div class="player-main">
+              <div class="player-copy">
+                <p class="player-meta"><span id="player-kind"></span> · <span id="player-counter"></span></p>
+                <h3 id="player-title"></h3>
+                <p id="player-text"></p>
+              </div>
+              <div class="player-controls">
+                <button class="icon-button" id="player-first" type="button" title="Pierwszy krok" aria-label="Pierwszy krok">
+                  <svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-8 6 8 6z"></path></svg>
+                </button>
+                <button class="icon-button" id="player-prev" type="button" title="Poprzedni krok (←)" aria-label="Poprzedni krok">
+                  <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"></path></svg>
+                </button>
+                <button class="icon-button play" id="player-play" type="button" title="Odtwarzaj (spacja)" aria-label="Odtwarzaj">
+                  <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                </button>
+                <button class="icon-button" id="player-next" type="button" title="Następny krok (→)" aria-label="Następny krok">
+                  <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"></path></svg>
+                </button>
+                <button class="icon-button" id="player-last" type="button" title="Ostatni krok" aria-label="Ostatni krok">
+                  <svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l8 6-8 6z"></path></svg>
+                </button>
+                <select id="player-speed" aria-label="Tempo odtwarzania">
+                  <option value="1600">wolno</option>
+                  <option value="900" selected>średnio</option>
+                  <option value="350">szybko</option>
+                </select>
+                <button class="button button-primary" id="player-commit" type="button" hidden>Zatwierdź wynik H</button>
+                <button class="button button-quiet" id="player-close" type="button">Zamknij</button>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
 
+      <!-- Right: properties and mapping -->
       <aside class="inspector" aria-label="Panel właściwości">
-        <section class="inspector-section property-section">
+        <section class="inspector-section">
           <div class="section-heading">
             <div>
               <h2>Właściwości</h2>
@@ -116,69 +243,42 @@
           </div>
 
           <div class="empty-property" id="empty-property">
-            <svg viewBox="0 0 80 52" aria-hidden="true">
-              <circle cx="13" cy="26" r="7"></circle><circle cx="67" cy="12" r="7"></circle><circle cx="67" cy="40" r="7"></circle><path d="m20 23 39-9M20 29l39 9"></path>
-            </svg>
-            <p>Kliknij węzeł lub krawędź, aby zmienić jego dane.</p>
+            <p>Kliknij węzeł lub krawędź w L, R albo G, aby zmienić jego dane.</p>
           </div>
 
           <form id="property-form" class="property-form" hidden>
-            <label>
-              Identyfikator
-              <input id="property-id" name="id" autocomplete="off" required />
-            </label>
-            <label>
-              Etykieta
-              <input id="property-label" name="label" autocomplete="off" />
-            </label>
+            <label>Identyfikator <input id="property-id" name="id" autocomplete="off" required /></label>
+            <label>Etykieta <input id="property-label" name="label" autocomplete="off" /></label>
             <div id="edge-endpoints" class="endpoint-grid" hidden>
-              <label>
-                Początek
-                <select id="property-source" name="source"></select>
-              </label>
-              <label>
-                Koniec
-                <select id="property-target" name="target"></select>
-              </label>
+              <label>Początek <select id="property-source" name="source"></select></label>
+              <label>Koniec <select id="property-target" name="target"></select></label>
             </div>
-            <label>
-              Atrybuty JSON
-              <textarea id="property-attributes" name="attributes" rows="5" spellcheck="false">{}</textarea>
+            <label>Atrybuty JSON
+              <textarea id="property-attributes" name="attributes" rows="4" spellcheck="false">{}</textarea>
             </label>
             <button class="button button-secondary full-width" type="submit">Zapisz właściwości</button>
           </form>
         </section>
 
-        <section class="inspector-section mapping-section" id="mapping-section" hidden>
-          <div class="section-heading mapping-heading">
+        <section class="inspector-section">
+          <div class="section-heading">
             <div>
               <h2>Co zachować</h2>
-              <p>Połącz elementy L z elementami R.</p>
+              <p>Mapowanie L → R. Element bez obrazu jest usuwany.</p>
             </div>
             <button class="text-button" id="auto-map-button" type="button">Te same ID</button>
           </div>
           <div id="mapping-list" class="mapping-list"></div>
         </section>
       </aside>
-
-      <section class="match-tray" id="match-tray" aria-label="Dopasowania reguły" hidden>
-        <div class="match-tray-copy">
-          <h2>Dopasowania L w G</h2>
-          <p id="match-summary">Uruchom wyszukiwanie, aby wybrać miejsce transformacji.</p>
-        </div>
-        <div class="match-list" id="match-list"></div>
-        <button class="button button-apply" id="apply-button" type="button" disabled>
-          Zastosuj wybrane SPO
-        </button>
-      </section>
     </main>
 
-    <dialog id="json-dialog" class="json-dialog">
-      <form method="dialog" class="dialog-card" id="json-form">
+    <dialog id="json-dialog" class="modal">
+      <form method="dialog" class="dialog-card">
         <div class="dialog-heading">
           <div>
             <h2>Projekt JSON</h2>
-            <p>Edytuj lub wczytaj graf G oraz obie strony reguły.</p>
+            <p>Graf G, produkcje, historia i scenariusz. Stary format z polem „rule” też jest akceptowany.</p>
           </div>
           <button class="icon-button" value="cancel" aria-label="Zamknij" type="submit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
@@ -194,6 +294,25 @@
           <button class="button button-quiet" id="download-json-button" type="button">Pobierz JSON</button>
           <button class="button button-primary" id="import-json-button" type="button">Sprawdź i zastosuj</button>
         </div>
+      </form>
+    </dialog>
+
+    <dialog id="examples-dialog" class="modal">
+      <form method="dialog" class="dialog-card">
+        <div class="dialog-heading">
+          <div>
+            <h2>Przykłady i testy</h2>
+            <p>Gotowe scenariusze do pokazania. Każdy ma zapisany oczekiwany wynik, który sprawdzają testy.</p>
+          </div>
+          <button class="icon-button" value="cancel" aria-label="Zamknij" type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
+        </div>
+        <div class="examples-toolbar">
+          <button class="button button-secondary" id="run-tests-button" type="button">Uruchom testy wszystkich przykładów</button>
+          <span id="tests-summary"></span>
+        </div>
+        <div class="examples-list" id="examples-list"></div>
       </form>
     </dialog>
 

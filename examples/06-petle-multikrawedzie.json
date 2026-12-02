@@ -9,7 +9,7 @@
         "attributes": {},
         "position": {
           "x": 250,
-          "y": 320
+          "y": 280
         }
       },
       {
@@ -17,8 +17,8 @@
         "label": "Stan",
         "attributes": {},
         "position": {
-          "x": 560,
-          "y": 320
+          "x": 250,
+          "y": 540
         }
       }
     ],
@@ -82,8 +82,8 @@
             "label": "Stan",
             "attributes": {},
             "position": {
-              "x": 200,
-              "y": 500
+              "x": 500,
+              "y": 260
             }
           }
         ],
