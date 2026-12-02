@@ -570,6 +570,7 @@ details[open] > .scenario-summary::after { transform: rotate(-135deg) translateY
   padding: 10px 12px;
 }
 .match-tray-copy { flex: 0 0 190px; }
+.match-tray:has(.match-list:empty) .match-tray-copy { flex: 1 1 auto; }
 .match-tray-copy h3, .player-copy h3 { font-size: 13px; font-weight: 650; }
 .match-tray-copy p { color: var(--muted); font-size: 11px; line-height: 1.4; margin: 3px 0 0; }
 .match-list { display: flex; flex: 1 1 auto; gap: 7px; min-width: 0; overflow-x: auto; padding: 2px; }

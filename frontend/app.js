@@ -20,6 +20,7 @@ const state = {
   selectedMatch: null,
   matchesSearched: false,
   matchesTruncated: false,
+  noMatchReason: "",
   player: null, // { kind, label, steps, index, payload }
   playTimer: null,
   preparedScenarioStep: null,
@@ -252,6 +253,37 @@ function invalidateMatches() {
   state.selectedMatch = null;
   state.matchesSearched = false;
   state.matchesTruncated = false;
+  state.noMatchReason = "";
+}
+
+/** Explains, from the search trace, why L has no match in G. */
+function explainNoMatch(result, prod) {
+  const events = result.trace || [];
+  const describeNode = (id) => {
+    const node = nodeById(prod.left, id);
+    if (!node) return id;
+    const attrs = Object.keys(node.attributes || {}).length ? `, atrybuty ${JSON.stringify(node.attributes)}` : "";
+    return `${id} (etykieta „${node.label}”${attrs})`;
+  };
+  const noCandidates = events.find((event) => event.type === "no-candidates");
+  if (noCandidates) {
+    return `węzeł ${describeNode(noCandidates.left)} nie ma w G żadnego węzła o tej samej etykiecie i atrybutach. ` +
+      "Sprawdź wielkość liter i spacje w etykiecie.";
+  }
+  const rejectedEdges = {};
+  events.filter((event) => event.type === "reject").forEach((event) => {
+    rejectedEdges[event.edge] = (rejectedEdges[event.edge] || 0) + 1;
+  });
+  const [edgeId] = Object.entries(rejectedEdges).sort((a, b) => b[1] - a[1])[0] || [];
+  if (edgeId) {
+    const edge = edgeById(prod.left, edgeId);
+    return `w G nie ma krawędzi pasującej do ${edgeId}${edge ? ` (${edge.source} → ${edge.target}, etykieta „${edge.label}”)` : ""}. ` +
+      "Sprawdź kierunek krawędzi, jej etykietę i atrybuty.";
+  }
+  if (events.some((event) => event.type === "used")) {
+    return "węzły L musiałyby trafić na te same węzły G, a dopasowanie musi być iniektywne.";
+  }
+  return "";
 }
 
 /** A manual edit of G makes the "redo" part of the history meaningless. */
@@ -694,7 +726,7 @@ function renderGraphPanel() {
   el.stepButton.disabled = !selectedMatch();
   if (!state.matchesSearched) return;
   if (!state.matches.length) {
-    el.matchSummary.textContent = `Produkcja ${production().id} nie ma dopasowania w G, więc nie można jej zastosować.`;
+    el.matchSummary.textContent = `Produkcja ${production().id} nie ma dopasowania w G${state.noMatchReason ? `: ${state.noMatchReason}` : ", więc nie można jej zastosować."}`;
     el.matchList.innerHTML = "";
     return;
   }
@@ -1166,8 +1198,10 @@ async function findGraphMatches({ trace = false, select = null } = {}) {
   button.disabled = true;
   button.textContent = "Szukam…";
   try {
-    const result = await api("/api/matches", { graph: state.project.graph, left: prod.left, limit: 250, trace });
+    // The trace is always requested: it is cheap and lets us explain a missing match.
+    const result = await api("/api/matches", { graph: state.project.graph, left: prod.left, limit: 250, trace: true });
     state.matches = result.matches;
+    state.noMatchReason = result.matches.length ? "" : explainNoMatch(result, prod);
     state.matchesTruncated = result.truncated;
     state.matchesSearched = true;
     state.selectedMatch = result.matches.length === 1 ? result.matches[0].id : null;
@@ -1179,7 +1213,7 @@ async function findGraphMatches({ trace = false, select = null } = {}) {
       render();
       if (result.matches.length > 1) toast(`Znaleziono ${result.matches.length} dopasowań produkcji ${prod.id}. Wybierz jedno.`);
       else if (result.matches.length === 1) toast(`Znaleziono jedno dopasowanie produkcji ${prod.id}.`);
-      else toast(`Produkcja ${prod.id} nie ma dopasowania w G.`, "error");
+      else toast(`Produkcja ${prod.id} nie ma dopasowania w G${state.noMatchReason ? `: ${state.noMatchReason}` : "."}`, "error");
     }
     return result;
   } catch (error) {
