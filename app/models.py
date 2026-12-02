@@ -149,3 +149,154 @@ def normalize_rule(raw: Any) -> dict[str, Any]:
             )
 
     return {"left": left, "right": right, "mapping": mapping}
+
+
+def normalize_match(raw: Any) -> dict[str, dict[str, str]]:
+    if not isinstance(raw, dict):
+        raise GraphValidationError("Dopasowanie musi być obiektem.")
+    result: dict[str, dict[str, str]] = {}
+    for key in ("nodeMapping", "edgeMapping"):
+        values = raw.get(key, {})
+        if not isinstance(values, dict):
+            raise GraphValidationError(f"Pole {key} dopasowania musi być obiektem.")
+        result[key] = {
+            _require_identifier(left, f"{key}.key"): _require_identifier(right, f"{key}.{left}")
+            for left, right in values.items()
+        }
+    return result
+
+
+def normalize_production(raw: Any, index: int) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise GraphValidationError(f"Produkcja {index + 1} musi być obiektem.")
+    production_id = _require_identifier(raw.get("id", f"P{index + 1}"), f"productions[{index}].id")
+    name = raw.get("name", production_id)
+    description = raw.get("description", "")
+    if not isinstance(name, str) or not isinstance(description, str):
+        raise GraphValidationError(f"Nazwa i opis produkcji „{production_id}” muszą być napisami.")
+    rule = normalize_rule(raw)
+    return {
+        "id": production_id,
+        "name": name.strip() or production_id,
+        "description": description,
+        **rule,
+    }
+
+
+CHANGE_KEYS = (
+    "deletedNodes",
+    "deletedEdges",
+    "danglingEdges",
+    "addedNodes",
+    "addedEdges",
+    "preservedNodes",
+    "preservedEdges",
+)
+
+
+def _normalize_history_entry(raw: Any, index: int) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise GraphValidationError(f"Wpis historii {index + 1} musi być obiektem.")
+    production_id = _require_identifier(raw.get("productionId"), f"history[{index}].productionId")
+    production_name = raw.get("productionName", production_id)
+    if not isinstance(production_name, str):
+        raise GraphValidationError(f"Nazwa produkcji we wpisie historii {index + 1} musi być napisem.")
+    raw_changes = raw.get("changes", {})
+    if not isinstance(raw_changes, dict):
+        raise GraphValidationError(f"Zmiany we wpisie historii {index + 1} muszą być obiektem.")
+    changes: dict[str, list[str]] = {}
+    for key in CHANGE_KEYS:
+        values = raw_changes.get(key, [])
+        if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+            raise GraphValidationError(f"Pole {key} we wpisie historii {index + 1} musi być listą napisów.")
+        changes[key] = list(values)
+    return {
+        "id": str(raw.get("id", f"h{index + 1}")),
+        "productionId": production_id,
+        "productionName": production_name,
+        "match": normalize_match(raw.get("match", {})),
+        "before": normalize_graph(raw.get("before", {}), f"historii (krok {index + 1}, przed)"),
+        "after": normalize_graph(raw.get("after", {}), f"historii (krok {index + 1}, po)"),
+        "changes": changes,
+    }
+
+
+def _normalize_scenario(raw: Any, production_ids: set[str]) -> dict[str, Any] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or not isinstance(raw.get("steps", []), list):
+        raise GraphValidationError("Scenariusz musi być obiektem z listą steps.")
+    steps = []
+    for index, step in enumerate(raw.get("steps", [])):
+        if not isinstance(step, dict):
+            raise GraphValidationError(f"Krok scenariusza {index + 1} musi być obiektem.")
+        production_id = _require_identifier(step.get("production"), f"scenario.steps[{index}].production")
+        if production_id not in production_ids:
+            raise GraphValidationError(
+                f"Krok scenariusza {index + 1} wskazuje nieistniejącą produkcję „{production_id}”."
+            )
+        match_index = step.get("match", 0)
+        if not isinstance(match_index, int) or isinstance(match_index, bool) or match_index < 0:
+            raise GraphValidationError(f"Numer dopasowania w kroku {index + 1} musi być liczbą ≥ 0.")
+        expect = step.get("expect", {})
+        if not isinstance(expect, dict):
+            raise GraphValidationError(f"Oczekiwania w kroku {index + 1} muszą być obiektem.")
+        steps.append(
+            {
+                "production": production_id,
+                "match": match_index,
+                "apply": bool(step.get("apply", True)),
+                "note": str(step.get("note", "")),
+                "expect": deepcopy(expect),
+            }
+        )
+    return {"steps": steps}
+
+
+def normalize_project(raw: Any) -> dict[str, Any]:
+    """Validate a whole project; the legacy single-rule format is converted to productions."""
+    if not isinstance(raw, dict):
+        raise GraphValidationError("Projekt musi być obiektem JSON.")
+    graph = normalize_graph(raw.get("graph", {}), "grafie G")
+
+    raw_productions = raw.get("productions")
+    if raw_productions is None:
+        legacy_rule = raw.get("rule", {})
+        if not isinstance(legacy_rule, dict):
+            raise GraphValidationError("Reguła musi być obiektem JSON.")
+        raw_productions = [{"id": "P1", "name": "P1", **legacy_rule}]
+    if not isinstance(raw_productions, list):
+        raise GraphValidationError("Pole productions musi być tablicą.")
+    productions = [normalize_production(item, index) for index, item in enumerate(raw_productions)]
+    if not productions:
+        productions = [normalize_production({"id": "P1"}, 0)]
+    production_ids = [production["id"] for production in productions]
+    if len(set(production_ids)) != len(production_ids):
+        raise GraphValidationError("Identyfikatory produkcji muszą być unikalne.")
+
+    active = raw.get("activeProduction", production_ids[0])
+    if active not in production_ids:
+        active = production_ids[0]
+
+    raw_history = raw.get("history", [])
+    if not isinstance(raw_history, list):
+        raise GraphValidationError("Historia musi być tablicą.")
+    history = [_normalize_history_entry(entry, index) for index, entry in enumerate(raw_history)]
+    history_index = raw.get("historyIndex", len(history))
+    if not isinstance(history_index, int) or isinstance(history_index, bool):
+        raise GraphValidationError("Pole historyIndex musi być liczbą całkowitą.")
+    history_index = max(0, min(history_index, len(history)))
+
+    project: dict[str, Any] = {
+        "title": str(raw.get("title", "")),
+        "description": str(raw.get("description", "")),
+        "graph": graph,
+        "productions": productions,
+        "activeProduction": active,
+        "history": history,
+        "historyIndex": history_index,
+    }
+    scenario = _normalize_scenario(raw.get("scenario"), set(production_ids))
+    if scenario is not None:
+        project["scenario"] = scenario
+    return project

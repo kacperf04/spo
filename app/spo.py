@@ -18,32 +18,53 @@ def _element_match(pattern: dict[str, Any], candidate: dict[str, Any]) -> bool:
     )
 
 
-def find_matches(raw_graph: Any, raw_left: Any, limit: int = 250) -> dict[str, Any]:
+def find_matches(
+    raw_graph: Any, raw_left: Any, limit: int = 250, trace: bool = False, trace_limit: int = 1500
+) -> dict[str, Any]:
+    """Enumerate injective, label- and direction-preserving embeddings of L in G.
+
+    With ``trace=True`` the result also contains the list of backtracking events,
+    which the frontend replays to visualise how the search works.
+    """
     graph = normalize_graph(raw_graph, "grafie G")
     left = normalize_graph(raw_left, "grafie L")
     limit = max(1, min(int(limit), 1000))
 
+    events: list[dict[str, Any]] | None = [] if trace else None
+    trace_truncated = False
+
+    def record(event: dict[str, Any], force: bool = False) -> None:
+        nonlocal trace_truncated
+        if events is None:
+            return
+        if len(events) >= trace_limit and not force:
+            trace_truncated = True
+            return
+        events.append(event)
+
+    def result(matches: list[dict[str, Any]], truncated: bool) -> dict[str, Any]:
+        record({"type": "done", "count": len(matches), "truncated": truncated}, force=True)
+        payload: dict[str, Any] = {"matches": matches, "truncated": truncated}
+        if events is not None:
+            payload["trace"] = events
+            payload["traceTruncated"] = trace_truncated
+        return payload
+
     if not left["nodes"]:
-        return {
-            "matches": [{"id": "match-1", "nodeMapping": {}, "edgeMapping": {}}],
-            "truncated": False,
-        }
+        record({"type": "empty"})
+        return result([{"id": "match-1", "nodeMapping": {}, "edgeMapping": {}}], False)
 
     g_nodes = {node["id"]: node for node in graph["nodes"]}
     l_nodes = {node["id"]: node for node in left["nodes"]}
     g_edges = graph["edges"]
     l_edges = left["edges"]
 
-    candidates: dict[str, list[str]] = {}
-    for left_id, left_node in l_nodes.items():
-        candidates[left_id] = [
-            graph_id
-            for graph_id, graph_node in g_nodes.items()
-            if _element_match(left_node, graph_node)
+    candidates: dict[str, list[str]] = {
+        left_id: [
+            graph_id for graph_id, graph_node in g_nodes.items() if _element_match(left_node, graph_node)
         ]
-        if not candidates[left_id]:
-            return {"matches": [], "truncated": False}
-
+        for left_id, left_node in l_nodes.items()
+    }
     incident_count = {
         node_id: sum(edge["source"] == node_id or edge["target"] == node_id for edge in l_edges)
         for node_id in l_nodes
@@ -52,6 +73,12 @@ def find_matches(raw_graph: Any, raw_left: Any, limit: int = 250) -> dict[str, A
         l_nodes,
         key=lambda node_id: (len(candidates[node_id]), -incident_count[node_id], node_id),
     )
+    record({"type": "candidates", "candidates": deepcopy(candidates), "order": list(node_order)})
+    for left_id in node_order:
+        if not candidates[left_id]:
+            record({"type": "no-candidates", "left": left_id, "mapping": {}})
+            return result([], False)
+
     matches: list[dict[str, Any]] = []
     truncated = False
 
@@ -67,6 +94,7 @@ def find_matches(raw_graph: Any, raw_left: Any, limit: int = 250) -> dict[str, A
                 and _element_match(left_edge, graph_edge)
             ]
             if not options:
+                record({"type": "edge-fail", "edge": left_edge["id"], "mapping": dict(node_mapping)})
                 return
             edge_candidates[left_edge["id"]] = options
 
@@ -78,10 +106,17 @@ def find_matches(raw_graph: Any, raw_left: Any, limit: int = 250) -> dict[str, A
                 truncated = True
                 return
             if index == len(edge_order):
-                matches.append(
+                match = {
+                    "id": f"match-{len(matches) + 1}",
+                    "nodeMapping": dict(node_mapping),
+                    "edgeMapping": dict(edge_mapping),
+                }
+                matches.append(match)
+                record(
                     {
-                        "id": f"match-{len(matches) + 1}",
-                        "nodeMapping": dict(node_mapping),
+                        "type": "match",
+                        "index": len(matches),
+                        "mapping": dict(node_mapping),
                         "edgeMapping": dict(edge_mapping),
                     }
                 )
@@ -100,7 +135,7 @@ def find_matches(raw_graph: Any, raw_left: Any, limit: int = 250) -> dict[str, A
 
         assign_edge(0, {}, set())
 
-    def node_mapping_is_still_possible(mapping: dict[str, str]) -> bool:
+    def first_violated_edge(mapping: dict[str, str]) -> str | None:
         for left_edge in l_edges:
             if left_edge["source"] not in mapping or left_edge["target"] not in mapping:
                 continue
@@ -110,8 +145,8 @@ def find_matches(raw_graph: Any, raw_left: Any, limit: int = 250) -> dict[str, A
                 and _element_match(left_edge, graph_edge)
                 for graph_edge in g_edges
             ):
-                return False
-        return True
+                return left_edge["id"]
+        return None
 
     def assign_node(index: int, mapping: dict[str, str], used: set[str]) -> None:
         nonlocal truncated
@@ -123,18 +158,48 @@ def find_matches(raw_graph: Any, raw_left: Any, limit: int = 250) -> dict[str, A
         left_node_id = node_order[index]
         for graph_node_id in candidates[left_node_id]:
             if graph_node_id in used:
+                record(
+                    {"type": "used", "left": left_node_id, "graph": graph_node_id, "mapping": dict(mapping)}
+                )
                 continue
             mapping[left_node_id] = graph_node_id
             used.add(graph_node_id)
-            if node_mapping_is_still_possible(mapping):
+            violated = first_violated_edge(mapping)
+            if violated is None:
+                record(
+                    {"type": "accept", "left": left_node_id, "graph": graph_node_id, "mapping": dict(mapping)}
+                )
                 assign_node(index + 1, mapping, used)
+            else:
+                record(
+                    {
+                        "type": "reject",
+                        "left": left_node_id,
+                        "graph": graph_node_id,
+                        "edge": violated,
+                        "mapping": dict(mapping),
+                    }
+                )
             used.remove(graph_node_id)
             del mapping[left_node_id]
+            if violated is None and not truncated:
+                record(
+                    {"type": "backtrack", "left": left_node_id, "graph": graph_node_id, "mapping": dict(mapping)}
+                )
             if truncated:
                 return
 
     assign_node(0, {}, set())
-    return {"matches": matches, "truncated": truncated}
+    return result(matches, truncated)
+
+
+def _rewrite_attributes(
+    current: dict[str, Any], pattern: dict[str, Any], replacement: dict[str, Any]
+) -> dict[str, Any]:
+    """Attributes named in L are replaced by those from R; the rest of G's attributes stay."""
+    result = {key: deepcopy(value) for key, value in current.items() if key not in pattern}
+    result.update(deepcopy(replacement))
+    return result
 
 
 def _unique_id(preferred: str, occupied: set[str]) -> str:
@@ -195,6 +260,7 @@ def apply_spo(raw_graph: Any, raw_rule: Any, raw_match: Any) -> dict[str, Any]:
         if edge["source"] in deleted_node_ids or edge["target"] in deleted_node_ids
     }
     all_deleted_edge_ids = explicitly_deleted_edge_ids | incident_deleted_edge_ids
+    dangling_edge_ids = incident_deleted_edge_ids - explicitly_deleted_edge_ids
 
     result_nodes = [deepcopy(node) for node in graph["nodes"] if node["id"] not in deleted_node_ids]
     result_edges = [deepcopy(edge) for edge in graph["edges"] if edge["id"] not in all_deleted_edge_ids]
@@ -213,10 +279,19 @@ def apply_spo(raw_graph: Any, raw_rule: Any, raw_match: Any) -> dict[str, Any]:
     right_nodes = {node["id"]: node for node in right["nodes"]}
     right_edges = {edge["id"]: edge for edge in right["edges"]}
 
+    left_nodes = {node["id"]: node for node in left["nodes"]}
+    left_edges = {edge["id"]: edge for edge in left["edges"]}
+    right_to_left_nodes = {right_id: left_id for left_id, right_id in rule_mapping["nodes"].items()}
+    right_to_left_edges = {right_id: left_id for left_id, right_id in rule_mapping["edges"].items()}
+
     for right_id, result_id in right_to_result_nodes.items():
         node = result_nodes_by_id[result_id]
         node["label"] = right_nodes[right_id]["label"]
-        node["attributes"] = deepcopy(right_nodes[right_id]["attributes"])
+        node["attributes"] = _rewrite_attributes(
+            node["attributes"],
+            left_nodes[right_to_left_nodes[right_id]]["attributes"],
+            right_nodes[right_id]["attributes"],
+        )
 
     occupied_node_ids = set(result_nodes_by_id)
     preserved_positions = []
@@ -258,7 +333,11 @@ def apply_spo(raw_graph: Any, raw_rule: Any, raw_match: Any) -> dict[str, Any]:
             raise GraphValidationError("Zachowywana krawędź została usunięta razem z wierzchołkiem.")
         right_edge = right_edges[right_id]
         edge["label"] = right_edge["label"]
-        edge["attributes"] = deepcopy(right_edge["attributes"])
+        edge["attributes"] = _rewrite_attributes(
+            edge["attributes"],
+            left_edges[right_to_left_edges[right_id]]["attributes"],
+            right_edge["attributes"],
+        )
 
     occupied_edge_ids = set(result_edges_by_id)
     added_edge_ids: list[str] = []
@@ -280,8 +359,11 @@ def apply_spo(raw_graph: Any, raw_rule: Any, raw_match: Any) -> dict[str, Any]:
         "changes": {
             "deletedNodes": sorted(deleted_node_ids),
             "deletedEdges": sorted(all_deleted_edge_ids),
+            "danglingEdges": sorted(dangling_edge_ids),
             "addedNodes": added_node_ids,
             "addedEdges": added_edge_ids,
+            "preservedNodes": sorted(match["nodes"][left_id] for left_id in rule_mapping["nodes"]),
+            "preservedEdges": sorted(match["edges"][left_id] for left_id in rule_mapping["edges"]),
         },
     }
 

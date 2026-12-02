@@ -1,0 +1,208 @@
+{
+  "title": "2. Wiszące krawędzie (SPO vs DPO)",
+  "description": "Produkcja usuwa serwer, który ma krawędzie do wielu klientów i kopii zapasowej. Lewa strona to sam węzeł Serwer, bez krawędzi. W podejściu DPO produkcji nie dałoby się zastosować (warunek dangling condition), w SPO wszystkie krawędzie incydentne są usuwane automatycznie.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "s",
+        "label": "Serwer",
+        "attributes": {},
+        "position": {
+          "x": 420,
+          "y": 300
+        }
+      },
+      {
+        "id": "k1",
+        "label": "Klient",
+        "attributes": {},
+        "position": {
+          "x": 180,
+          "y": 140
+        }
+      },
+      {
+        "id": "k2",
+        "label": "Klient",
+        "attributes": {},
+        "position": {
+          "x": 180,
+          "y": 460
+        }
+      },
+      {
+        "id": "k3",
+        "label": "Klient",
+        "attributes": {},
+        "position": {
+          "x": 660,
+          "y": 140
+        }
+      },
+      {
+        "id": "k4",
+        "label": "Klient",
+        "attributes": {},
+        "position": {
+          "x": 660,
+          "y": 460
+        }
+      },
+      {
+        "id": "b",
+        "label": "Backup",
+        "attributes": {},
+        "position": {
+          "x": 420,
+          "y": 520
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "c1",
+        "source": "k1",
+        "target": "s",
+        "label": "łączy",
+        "attributes": {}
+      },
+      {
+        "id": "c2",
+        "source": "k2",
+        "target": "s",
+        "label": "łączy",
+        "attributes": {}
+      },
+      {
+        "id": "c3",
+        "source": "k3",
+        "target": "s",
+        "label": "łączy",
+        "attributes": {}
+      },
+      {
+        "id": "c4",
+        "source": "k4",
+        "target": "s",
+        "label": "łączy",
+        "attributes": {}
+      },
+      {
+        "id": "kopia",
+        "source": "s",
+        "target": "b",
+        "label": "kopia",
+        "attributes": {}
+      }
+    ]
+  },
+  "productions": [
+    {
+      "id": "P1",
+      "name": "Awaria serwera",
+      "description": "L = jeden węzeł Serwer, R = graf pusty.",
+      "left": {
+        "nodes": [
+          {
+            "id": "ls",
+            "label": "Serwer",
+            "attributes": {},
+            "position": {
+              "x": 300,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "right": {
+        "nodes": [],
+        "edges": []
+      },
+      "mapping": {
+        "nodes": {},
+        "edges": {}
+      }
+    },
+    {
+      "id": "P2",
+      "name": "Nowy serwer",
+      "description": "Pusta lewa strona: produkcja zawsze pasuje i dodaje węzeł.",
+      "left": {
+        "nodes": [],
+        "edges": []
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Serwer",
+            "attributes": {},
+            "position": {
+              "x": 300,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "mapping": {
+        "nodes": {},
+        "edges": {}
+      }
+    }
+  ],
+  "activeProduction": "P1",
+  "history": [],
+  "historyIndex": 0,
+  "scenario": {
+    "steps": [
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "serwer znika razem z 5 krawędziami",
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "b",
+            "k1",
+            "k2",
+            "k3",
+            "k4"
+          ],
+          "edges": [],
+          "deletedNodes": [
+            "s"
+          ],
+          "danglingEdges": [
+            "c1",
+            "c2",
+            "c3",
+            "c4",
+            "kopia"
+          ]
+        }
+      },
+      {
+        "production": "P2",
+        "match": 0,
+        "note": "dodanie nowego serwera (bez połączeń)",
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "b",
+            "k1",
+            "k2",
+            "k3",
+            "k4",
+            "s"
+          ],
+          "edges": [],
+          "addedNodes": [
+            "s"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,241 @@
+{
+  "title": "3. Sygnalizacja świetlna (atrybuty i kilka produkcji)",
+  "description": "Trzy produkcje zmieniają atrybut stan świateł: czerwone → zielone → żółte → czerwone. Dopasowanie sprawdza atrybuty z L (G może mieć więcej atrybutów, np. kierunek, który zostaje zachowany). Krawędzie do skrzyżowania nie są ruszane, bo węzeł jest zachowany.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "x",
+        "label": "Skrzyżowanie",
+        "attributes": {},
+        "position": {
+          "x": 420,
+          "y": 140
+        }
+      },
+      {
+        "id": "s1",
+        "label": "Światło",
+        "attributes": {
+          "stan": "czerwone",
+          "kierunek": "N-S"
+        },
+        "position": {
+          "x": 240,
+          "y": 420
+        }
+      },
+      {
+        "id": "s2",
+        "label": "Światło",
+        "attributes": {
+          "stan": "zielone",
+          "kierunek": "W-E"
+        },
+        "position": {
+          "x": 600,
+          "y": 420
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "st1",
+        "source": "x",
+        "target": "s1",
+        "label": "steruje",
+        "attributes": {}
+      },
+      {
+        "id": "st2",
+        "source": "x",
+        "target": "s2",
+        "label": "steruje",
+        "attributes": {}
+      }
+    ]
+  },
+  "productions": [
+    {
+      "id": "P1",
+      "name": "Czerwone → zielone",
+      "description": "",
+      "left": {
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Światło",
+            "attributes": {
+              "stan": "czerwone"
+            },
+            "position": {
+              "x": 300,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Światło",
+            "attributes": {
+              "stan": "zielone"
+            },
+            "position": {
+              "x": 300,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "mapping": {
+        "nodes": {
+          "s": "s"
+        },
+        "edges": {}
+      }
+    },
+    {
+      "id": "P2",
+      "name": "Zielone → żółte",
+      "description": "",
+      "left": {
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Światło",
+            "attributes": {
+              "stan": "zielone"
+            },
+            "position": {
+              "x": 300,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Światło",
+            "attributes": {
+              "stan": "żółte"
+            },
+            "position": {
+              "x": 300,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "mapping": {
+        "nodes": {
+          "s": "s"
+        },
+        "edges": {}
+      }
+    },
+    {
+      "id": "P3",
+      "name": "Żółte → czerwone",
+      "description": "",
+      "left": {
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Światło",
+            "attributes": {
+              "stan": "żółte"
+            },
+            "position": {
+              "x": 300,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Światło",
+            "attributes": {
+              "stan": "czerwone"
+            },
+            "position": {
+              "x": 300,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "mapping": {
+        "nodes": {
+          "s": "s"
+        },
+        "edges": {}
+      }
+    }
+  ],
+  "activeProduction": "P1",
+  "history": [],
+  "historyIndex": 0,
+  "scenario": {
+    "steps": [
+      {
+        "production": "P2",
+        "match": 0,
+        "note": "tylko s2 jest zielone",
+        "expect": {
+          "matches": 1,
+          "attributes": {
+            "s2": {
+              "stan": "żółte",
+              "kierunek": "W-E"
+            }
+          }
+        }
+      },
+      {
+        "production": "P3",
+        "match": 0,
+        "note": "s2 zmienia się na czerwone",
+        "expect": {
+          "matches": 1,
+          "attributes": {
+            "s2": {
+              "stan": "czerwone",
+              "kierunek": "W-E"
+            }
+          }
+        }
+      },
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "teraz oba światła są czerwone: 2 dopasowania",
+        "expect": {
+          "matches": 2,
+          "attributes": {
+            "s1": {
+              "stan": "zielone",
+              "kierunek": "N-S"
+            }
+          },
+          "edges": [
+            "st1",
+            "st2"
+          ]
+        }
+      }
+    ]
+  }
+}

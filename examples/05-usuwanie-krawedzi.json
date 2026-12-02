@@ -1,0 +1,169 @@
+{
+  "title": "5. Usuwanie samej krawędzi",
+  "description": "Produkcja zachowuje oba węzły, ale nie zachowuje krawędzi zna, więc usuwa tylko ją. Druga krawędź między tymi samymi osobami (pracuje_z) ma inną etykietę, nie jest częścią dopasowania i zostaje. Cykl trzech osób daje trzy dopasowania.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "ala",
+        "label": "Osoba",
+        "attributes": {
+          "imie": "Ala"
+        },
+        "position": {
+          "x": 200,
+          "y": 170
+        }
+      },
+      {
+        "id": "bartek",
+        "label": "Osoba",
+        "attributes": {
+          "imie": "Bartek"
+        },
+        "position": {
+          "x": 620,
+          "y": 170
+        }
+      },
+      {
+        "id": "celina",
+        "label": "Osoba",
+        "attributes": {
+          "imie": "Celina"
+        },
+        "position": {
+          "x": 410,
+          "y": 480
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "z1",
+        "source": "ala",
+        "target": "bartek",
+        "label": "zna",
+        "attributes": {}
+      },
+      {
+        "id": "z2",
+        "source": "bartek",
+        "target": "celina",
+        "label": "zna",
+        "attributes": {}
+      },
+      {
+        "id": "z3",
+        "source": "celina",
+        "target": "ala",
+        "label": "zna",
+        "attributes": {}
+      },
+      {
+        "id": "praca",
+        "source": "ala",
+        "target": "bartek",
+        "label": "pracuje_z",
+        "attributes": {}
+      }
+    ]
+  },
+  "productions": [
+    {
+      "id": "P1",
+      "name": "Zerwij znajomość",
+      "description": "Węzły zachowane, krawędź usunięta.",
+      "left": {
+        "nodes": [
+          {
+            "id": "a",
+            "label": "Osoba",
+            "attributes": {},
+            "position": {
+              "x": 150,
+              "y": 220
+            }
+          },
+          {
+            "id": "b",
+            "label": "Osoba",
+            "attributes": {},
+            "position": {
+              "x": 450,
+              "y": 220
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "z",
+            "source": "a",
+            "target": "b",
+            "label": "zna",
+            "attributes": {}
+          }
+        ]
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "a",
+            "label": "Osoba",
+            "attributes": {},
+            "position": {
+              "x": 150,
+              "y": 220
+            }
+          },
+          {
+            "id": "b",
+            "label": "Osoba",
+            "attributes": {},
+            "position": {
+              "x": 450,
+              "y": 220
+            }
+          }
+        ],
+        "edges": []
+      },
+      "mapping": {
+        "nodes": {
+          "a": "a",
+          "b": "b"
+        },
+        "edges": {}
+      }
+    }
+  ],
+  "activeProduction": "P1",
+  "history": [],
+  "historyIndex": 0,
+  "scenario": {
+    "steps": [
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "trzy dopasowania, usuwamy pierwsze",
+        "expect": {
+          "matches": 3,
+          "nodes": [
+            "ala",
+            "bartek",
+            "celina"
+          ],
+          "deletedNodes": [],
+          "deletedEdges": [
+            "z1"
+          ],
+          "danglingEdges": [],
+          "edges": [
+            "praca",
+            "z2",
+            "z3"
+          ]
+        }
+      }
+    ]
+  }
+}

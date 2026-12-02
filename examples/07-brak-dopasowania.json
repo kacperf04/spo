@@ -1,0 +1,183 @@
+{
+  "title": "7. Brak dopasowania",
+  "description": "Lewa strona wymaga osoby z atrybutem pelnoletni: true, a w G nie ma takiej osoby. Produkcja P1 nie ma dopasowania i nie może zostać zastosowana. P2 dopasowuje osoby niepełnoletnie i ma dwa dopasowania.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "o1",
+        "label": "Osoba",
+        "attributes": {
+          "imie": "Kasia",
+          "pelnoletni": false
+        },
+        "position": {
+          "x": 250,
+          "y": 300
+        }
+      },
+      {
+        "id": "o2",
+        "label": "Osoba",
+        "attributes": {
+          "imie": "Tomek",
+          "pelnoletni": false
+        },
+        "position": {
+          "x": 560,
+          "y": 300
+        }
+      }
+    ],
+    "edges": []
+  },
+  "productions": [
+    {
+      "id": "P1",
+      "name": "Wydaj dowód",
+      "description": "",
+      "left": {
+        "nodes": [
+          {
+            "id": "o",
+            "label": "Osoba",
+            "attributes": {
+              "pelnoletni": true
+            },
+            "position": {
+              "x": 200,
+              "y": 250
+            }
+          }
+        ],
+        "edges": []
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "o",
+            "label": "Osoba",
+            "attributes": {
+              "pelnoletni": true
+            },
+            "position": {
+              "x": 200,
+              "y": 250
+            }
+          },
+          {
+            "id": "d",
+            "label": "Dowód",
+            "attributes": {},
+            "position": {
+              "x": 200,
+              "y": 450
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "m",
+            "source": "o",
+            "target": "d",
+            "label": "ma",
+            "attributes": {}
+          }
+        ]
+      },
+      "mapping": {
+        "nodes": {
+          "o": "o"
+        },
+        "edges": {}
+      }
+    },
+    {
+      "id": "P2",
+      "name": "Urodziny (18 lat)",
+      "description": "",
+      "left": {
+        "nodes": [
+          {
+            "id": "o",
+            "label": "Osoba",
+            "attributes": {
+              "pelnoletni": false
+            },
+            "position": {
+              "x": 200,
+              "y": 250
+            }
+          }
+        ],
+        "edges": []
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "o",
+            "label": "Osoba",
+            "attributes": {
+              "pelnoletni": true
+            },
+            "position": {
+              "x": 200,
+              "y": 250
+            }
+          }
+        ],
+        "edges": []
+      },
+      "mapping": {
+        "nodes": {
+          "o": "o"
+        },
+        "edges": {}
+      }
+    }
+  ],
+  "activeProduction": "P1",
+  "history": [],
+  "historyIndex": 0,
+  "scenario": {
+    "steps": [
+      {
+        "production": "P1",
+        "apply": false,
+        "note": "brak dopasowania",
+        "expect": {
+          "matches": 0
+        }
+      },
+      {
+        "production": "P2",
+        "match": 1,
+        "note": "Tomek kończy 18 lat",
+        "expect": {
+          "matches": 2,
+          "attributes": {
+            "o2": {
+              "imie": "Tomek",
+              "pelnoletni": true
+            }
+          }
+        }
+      },
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "teraz P1 ma jedno dopasowanie",
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "o1",
+            "o2",
+            "d"
+          ],
+          "edges": [
+            "m"
+          ]
+        }
+      }
+    ]
+  }
+}

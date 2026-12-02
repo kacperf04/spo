@@ -1,0 +1,154 @@
+{
+  "title": "6. Pętle i krawędzie równoległe",
+  "description": "Lewa strona zawiera pętlę, więc pasuje tylko stan z pętlą a. Prawa strona zachowuje pętlę i dodaje nowy stan połączony dwiema równoległymi krawędziami c. Eksport CSV pokazuje w macierzy liczby krawędzi (pętla na przekątnej, 2 dla krawędzi równoległych).",
+  "graph": {
+    "nodes": [
+      {
+        "id": "q0",
+        "label": "Stan",
+        "attributes": {},
+        "position": {
+          "x": 250,
+          "y": 320
+        }
+      },
+      {
+        "id": "q1",
+        "label": "Stan",
+        "attributes": {},
+        "position": {
+          "x": 560,
+          "y": 320
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "a0",
+        "source": "q0",
+        "target": "q0",
+        "label": "a",
+        "attributes": {}
+      },
+      {
+        "id": "b0",
+        "source": "q0",
+        "target": "q1",
+        "label": "b",
+        "attributes": {}
+      }
+    ]
+  },
+  "productions": [
+    {
+      "id": "P1",
+      "name": "Rozgałęź stan z pętlą",
+      "description": "",
+      "left": {
+        "nodes": [
+          {
+            "id": "x",
+            "label": "Stan",
+            "attributes": {},
+            "position": {
+              "x": 200,
+              "y": 260
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "p",
+            "source": "x",
+            "target": "x",
+            "label": "a",
+            "attributes": {}
+          }
+        ]
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "x",
+            "label": "Stan",
+            "attributes": {},
+            "position": {
+              "x": 200,
+              "y": 260
+            }
+          },
+          {
+            "id": "y",
+            "label": "Stan",
+            "attributes": {},
+            "position": {
+              "x": 200,
+              "y": 500
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "p",
+            "source": "x",
+            "target": "x",
+            "label": "a",
+            "attributes": {}
+          },
+          {
+            "id": "c1",
+            "source": "x",
+            "target": "y",
+            "label": "c",
+            "attributes": {}
+          },
+          {
+            "id": "c2",
+            "source": "x",
+            "target": "y",
+            "label": "c",
+            "attributes": {}
+          }
+        ]
+      },
+      "mapping": {
+        "nodes": {
+          "x": "x"
+        },
+        "edges": {
+          "p": "p"
+        }
+      }
+    }
+  ],
+  "activeProduction": "P1",
+  "history": [],
+  "historyIndex": 0,
+  "scenario": {
+    "steps": [
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "tylko q0 ma pętlę",
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "q0",
+            "q1",
+            "y"
+          ],
+          "edges": [
+            "a0",
+            "b0",
+            "c1",
+            "c2"
+          ],
+          "addedEdges": [
+            "c1",
+            "c2"
+          ]
+        }
+      }
+    ]
+  }
+}
