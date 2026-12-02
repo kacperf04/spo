@@ -216,7 +216,38 @@ h2, h3 { margin: 0; }
 .production-copy strong { font-size: 12px; font-weight: 600; }
 .production-copy small { color: var(--muted); font-size: 10px; margin-top: 2px; }
 
-/* Scenario */
+/* Scenario (collapsible) */
+.scenario-section { padding-bottom: 12px; padding-top: 12px; }
+.scenario-summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  list-style: none;
+}
+.scenario-summary::-webkit-details-marker { display: none; }
+.scenario-summary h2 { flex: 1 1 auto; font-size: 13px; font-weight: 650; }
+.scenario-summary::after {
+  border-bottom: 2px solid var(--faint);
+  border-right: 2px solid var(--faint);
+  content: "";
+  height: 7px;
+  margin-right: 3px;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s;
+  width: 7px;
+}
+details[open] > .scenario-summary { margin-bottom: 10px; }
+details[open] > .scenario-summary::after { transform: rotate(-135deg) translateY(-2px); }
+.scenario-progress {
+  background: var(--background);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+}
+.scenario-reset { display: block; margin: 8px auto 0; }
 .scenario-description { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0 0 10px; }
 .scenario-steps { counter-reset: step; display: grid; gap: 6px; margin-bottom: 10px; }
 .scenario-steps li {

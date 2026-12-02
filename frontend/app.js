@@ -48,6 +48,8 @@ const el = {
   productionArrowLabel: $("#production-arrow-label"),
   deleteProduction: $("#delete-production"),
   scenarioSection: $("#scenario-section"),
+  scenarioDetails: $("#scenario-details"),
+  scenarioProgress: $("#scenario-progress"),
   scenarioDescription: $("#scenario-description"),
   scenarioSteps: $("#scenario-steps"),
   scenarioNext: $("#scenario-next"),
@@ -623,6 +625,7 @@ function renderScenario() {
   const steps = project.scenario?.steps || [];
   el.scenarioSection.hidden = !steps.length && !project.description;
   el.scenarioDescription.textContent = project.description;
+  el.scenarioProgress.textContent = steps.length ? `${Math.min(project.scenarioPos, steps.length)}/${steps.length}` : "";
   const productions = Object.fromEntries(project.productions.map((item) => [item.id, item]));
   el.scenarioSteps.innerHTML = steps
     .map((step, index) => {
@@ -1707,6 +1710,10 @@ el.undo.addEventListener("click", undo);
 el.redo.addEventListener("click", redo);
 
 el.scenarioNext.addEventListener("click", prepareScenarioStep);
+el.scenarioDetails.open = localStorage.getItem("spo-studio-scenario-open") === "1";
+el.scenarioDetails.addEventListener("toggle", () => {
+  localStorage.setItem("spo-studio-scenario-open", el.scenarioDetails.open ? "1" : "0");
+});
 $("#scenario-reset").addEventListener("click", resetScenario);
 
 el.findButton.addEventListener("click", () => findGraphMatches());

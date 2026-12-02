@@ -79,14 +79,17 @@
           <ul class="production-list" id="production-list"></ul>
         </section>
 
-        <section class="side-section" id="scenario-section" hidden>
-          <div class="side-heading">
-            <h2>Scenariusz przykładu</h2>
-            <button class="text-button" id="scenario-reset" type="button">Od początku</button>
-          </div>
-          <p class="scenario-description" id="scenario-description"></p>
-          <ol class="scenario-steps" id="scenario-steps"></ol>
-          <button class="button button-secondary full-width" id="scenario-next" type="button">Przygotuj następny krok</button>
+        <section class="side-section scenario-section" id="scenario-section" hidden>
+          <details id="scenario-details">
+            <summary class="scenario-summary">
+              <h2>Scenariusz</h2>
+              <span class="scenario-progress" id="scenario-progress"></span>
+            </summary>
+            <p class="scenario-description" id="scenario-description"></p>
+            <ol class="scenario-steps" id="scenario-steps"></ol>
+            <button class="button button-secondary full-width" id="scenario-next" type="button">Przygotuj następny krok</button>
+            <button class="text-button scenario-reset" id="scenario-reset" type="button">Od początku</button>
+          </details>
         </section>
 
         <section class="side-section history-section">
