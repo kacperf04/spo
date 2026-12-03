@@ -1,6 +1,6 @@
 import unittest
 
-from app.models import GraphValidationError, normalize_rule
+from app.models import GraphValidationError, normalize_project, normalize_rule
 from app.spo import adjacency_matrix_csv, apply_spo, find_matches
 
 
@@ -87,6 +87,28 @@ class ApplySPOTests(unittest.TestCase):
         self.assertEqual(result_edge_ids, {"r1", "r2"})
         self.assertEqual(result["changes"]["deletedNodes"], ["b"])
         self.assertEqual(result["changes"]["deletedEdges"], ["ab", "bc", "external"])
+        self.assertEqual(result["changes"]["danglingEdges"], ["external"])
+        self.assertEqual(result["changes"]["preservedNodes"], ["a", "c"])
+
+    def test_preserved_node_keeps_attributes_not_mentioned_in_left_side(self):
+        graph = {"nodes": [node("s", "S", attributes={"stan": "on", "kolor": "red"})], "edges": []}
+        left = {"nodes": [node("l", "S", attributes={"stan": "on"})], "edges": []}
+        right = {"nodes": [node("r", "S", attributes={"stan": "off"})], "edges": []}
+        rule = {"left": left, "right": right, "mapping": {"nodes": {"l": "r"}, "edges": {}}}
+        match = find_matches(graph, left)["matches"][0]
+        result = apply_spo(graph, rule, match)
+        self.assertEqual(result["graph"]["nodes"][0]["attributes"], {"stan": "off", "kolor": "red"})
+
+    def test_empty_left_side_always_matches_and_new_ids_do_not_collide(self):
+        graph = {"nodes": [node("n", "N")], "edges": []}
+        rule = {
+            "left": {"nodes": [], "edges": []},
+            "right": {"nodes": [node("n", "N")], "edges": []},
+            "mapping": {"nodes": {}, "edges": {}},
+        }
+        match = find_matches(graph, rule["left"])["matches"][0]
+        result = apply_spo(graph, rule, match)
+        self.assertEqual([item["id"] for item in result["graph"]["nodes"]], ["n", "n_2"])
 
     def test_rejects_a_stale_or_fabricated_match(self):
         graph = {"nodes": [node("a", "A")], "edges": []}
@@ -95,6 +117,47 @@ class ApplySPOTests(unittest.TestCase):
         rule = {"left": left, "right": right, "mapping": {"nodes": {"la": "ra"}, "edges": {}}}
         with self.assertRaises(GraphValidationError):
             apply_spo(graph, rule, {"nodeMapping": {"la": "missing"}, "edgeMapping": {}})
+
+
+class TraceTests(unittest.TestCase):
+    def test_trace_records_backtracking_and_matches(self):
+        graph = {
+            "nodes": [node("a1", "A"), node("b1", "B"), node("a2", "A")],
+            "edges": [edge("g1", "a1", "b1")],
+        }
+        left = {"nodes": [node("la", "A"), node("lb", "B")], "edges": [edge("l1", "la", "lb")]}
+        result = find_matches(graph, left, trace=True)
+        types = [event["type"] for event in result["trace"]]
+        self.assertEqual(types[0], "candidates")
+        self.assertEqual(types[-1], "done")
+        self.assertIn("reject", types)
+        self.assertIn("backtrack", types)
+        self.assertEqual(types.count("match"), len(result["matches"]))
+        rejected = next(event for event in result["trace"] if event["type"] == "reject")
+        self.assertEqual((rejected["left"], rejected["graph"], rejected["edge"]), ("la", "a2", "l1"))
+
+    def test_trace_is_omitted_by_default(self):
+        result = find_matches({"nodes": [], "edges": []}, {"nodes": [], "edges": []})
+        self.assertNotIn("trace", result)
+
+
+class ProjectTests(unittest.TestCase):
+    def test_legacy_single_rule_project_becomes_one_production(self):
+        project = normalize_project(
+            {
+                "graph": {"nodes": [node("a", "A")], "edges": []},
+                "rule": {"left": {"nodes": [node("l", "A")]}, "right": {}, "mapping": {}},
+            }
+        )
+        self.assertEqual([item["id"] for item in project["productions"]], ["P1"])
+        self.assertEqual(project["activeProduction"], "P1")
+        self.assertEqual((project["history"], project["historyIndex"]), ([], 0))
+
+    def test_history_index_is_clamped_and_production_ids_unique(self):
+        project = normalize_project({"graph": {}, "productions": [{"id": "P1"}], "historyIndex": 7})
+        self.assertEqual(project["historyIndex"], 0)
+        with self.assertRaises(GraphValidationError):
+            normalize_project({"graph": {}, "productions": [{"id": "P1"}, {"id": "P1"}]})
 
 
 class ExportTests(unittest.TestCase):

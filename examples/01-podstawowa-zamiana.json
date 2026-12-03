@@ -1,0 +1,266 @@
+{
+  "title": "1. Podstawowa zamiana węzła",
+  "description": "Produkcja zamienia środkowy węzeł B łańcucha A→B→C na nowy węzeł D. W G są dwa takie łańcuchy, więc istnieją dwa dopasowania. Krawędź ref z X do b1 nie należy do dopasowania, ale znika razem z b1 (wisząca krawędź usuwana w SPO).",
+  "graph": {
+    "nodes": [
+      {
+        "id": "a1",
+        "label": "A",
+        "attributes": {
+          "group": 1
+        },
+        "position": {
+          "x": 170,
+          "y": 175
+        }
+      },
+      {
+        "id": "b1",
+        "label": "B",
+        "attributes": {
+          "group": 1
+        },
+        "position": {
+          "x": 390,
+          "y": 175
+        }
+      },
+      {
+        "id": "c1",
+        "label": "C",
+        "attributes": {
+          "group": 1
+        },
+        "position": {
+          "x": 610,
+          "y": 175
+        }
+      },
+      {
+        "id": "x",
+        "label": "X",
+        "attributes": {},
+        "position": {
+          "x": 390,
+          "y": 365
+        }
+      },
+      {
+        "id": "a2",
+        "label": "A",
+        "attributes": {
+          "group": 2
+        },
+        "position": {
+          "x": 170,
+          "y": 500
+        }
+      },
+      {
+        "id": "b2",
+        "label": "B",
+        "attributes": {
+          "group": 2
+        },
+        "position": {
+          "x": 390,
+          "y": 500
+        }
+      },
+      {
+        "id": "c2",
+        "label": "C",
+        "attributes": {
+          "group": 2
+        },
+        "position": {
+          "x": 610,
+          "y": 500
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "g1",
+        "source": "a1",
+        "target": "b1",
+        "label": "next",
+        "attributes": {}
+      },
+      {
+        "id": "g2",
+        "source": "b1",
+        "target": "c1",
+        "label": "next",
+        "attributes": {}
+      },
+      {
+        "id": "external",
+        "source": "x",
+        "target": "b1",
+        "label": "ref",
+        "attributes": {}
+      },
+      {
+        "id": "g3",
+        "source": "a2",
+        "target": "b2",
+        "label": "next",
+        "attributes": {}
+      },
+      {
+        "id": "g4",
+        "source": "b2",
+        "target": "c2",
+        "label": "next",
+        "attributes": {}
+      }
+    ]
+  },
+  "productions": [
+    {
+      "id": "P1",
+      "name": "Zamień B na D",
+      "description": "A i C zostają, B jest usuwany, D jest dodawany.",
+      "left": {
+        "nodes": [
+          {
+            "id": "lA",
+            "label": "A",
+            "attributes": {},
+            "position": {
+              "x": 150,
+              "y": 200
+            }
+          },
+          {
+            "id": "lB",
+            "label": "B",
+            "attributes": {},
+            "position": {
+              "x": 370,
+              "y": 200
+            }
+          },
+          {
+            "id": "lC",
+            "label": "C",
+            "attributes": {},
+            "position": {
+              "x": 590,
+              "y": 200
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "l1",
+            "source": "lA",
+            "target": "lB",
+            "label": "next",
+            "attributes": {}
+          },
+          {
+            "id": "l2",
+            "source": "lB",
+            "target": "lC",
+            "label": "next",
+            "attributes": {}
+          }
+        ]
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "rA",
+            "label": "A",
+            "attributes": {},
+            "position": {
+              "x": 150,
+              "y": 200
+            }
+          },
+          {
+            "id": "rD",
+            "label": "D",
+            "attributes": {
+              "createdBy": "SPO"
+            },
+            "position": {
+              "x": 370,
+              "y": 200
+            }
+          },
+          {
+            "id": "rC",
+            "label": "C",
+            "attributes": {},
+            "position": {
+              "x": 590,
+              "y": 200
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1",
+            "source": "rA",
+            "target": "rD",
+            "label": "next",
+            "attributes": {}
+          },
+          {
+            "id": "r2",
+            "source": "rD",
+            "target": "rC",
+            "label": "next",
+            "attributes": {}
+          }
+        ]
+      },
+      "mapping": {
+        "nodes": {
+          "lA": "rA",
+          "lC": "rC"
+        },
+        "edges": {}
+      }
+    }
+  ],
+  "activeProduction": "P1",
+  "history": [],
+  "historyIndex": 0,
+  "scenario": {
+    "steps": [
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "dwa dopasowania, wybieramy górny łańcuch",
+        "expect": {
+          "matches": 2,
+          "nodes": [
+            "a1",
+            "c1",
+            "x",
+            "a2",
+            "b2",
+            "c2",
+            "rD"
+          ],
+          "edges": [
+            "g3",
+            "g4",
+            "r1",
+            "r2"
+          ],
+          "deletedNodes": [
+            "b1"
+          ],
+          "danglingEdges": [
+            "external"
+          ]
+        }
+      }
+    ]
+  }
+}

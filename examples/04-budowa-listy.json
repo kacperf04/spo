@@ -1,0 +1,177 @@
+{
+  "title": "4. Budowa listy (pusta lewa strona, wielokrotne stosowanie)",
+  "description": "Zaczynamy od pustego grafu. P1 ma pustą lewą stronę, więc zawsze ma dokładnie jedno (puste) dopasowanie i tworzy pierwszy element. P2 dopisuje nowy element za ostatnim. Kolejne zastosowania pokazują historię i automatyczne nadawanie nowych identyfikatorów (nowy, nowy_2, …).",
+  "graph": {
+    "nodes": [],
+    "edges": []
+  },
+  "productions": [
+    {
+      "id": "P1",
+      "name": "Utwórz listę",
+      "description": "∅ → pierwszy element.",
+      "left": {
+        "nodes": [],
+        "edges": []
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "start",
+            "label": "Element",
+            "attributes": {
+              "ostatni": true
+            },
+            "position": {
+              "x": 100,
+              "y": 300
+            }
+          }
+        ],
+        "edges": []
+      },
+      "mapping": {
+        "nodes": {},
+        "edges": {}
+      }
+    },
+    {
+      "id": "P2",
+      "name": "Dopisz element",
+      "description": "Ostatni element przestaje być ostatni, dochodzi nowy.",
+      "left": {
+        "nodes": [
+          {
+            "id": "k",
+            "label": "Element",
+            "attributes": {
+              "ostatni": true
+            },
+            "position": {
+              "x": 200,
+              "y": 250
+            }
+          }
+        ],
+        "edges": []
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "k",
+            "label": "Element",
+            "attributes": {
+              "ostatni": false
+            },
+            "position": {
+              "x": 200,
+              "y": 250
+            }
+          },
+          {
+            "id": "nowy",
+            "label": "Element",
+            "attributes": {
+              "ostatni": true
+            },
+            "position": {
+              "x": 400,
+              "y": 250
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "nx",
+            "source": "k",
+            "target": "nowy",
+            "label": "next",
+            "attributes": {}
+          }
+        ]
+      },
+      "mapping": {
+        "nodes": {
+          "k": "k"
+        },
+        "edges": {}
+      }
+    }
+  ],
+  "activeProduction": "P1",
+  "history": [],
+  "historyIndex": 0,
+  "scenario": {
+    "steps": [
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "pusty graf → jeden element",
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "start"
+          ],
+          "edges": []
+        }
+      },
+      {
+        "production": "P2",
+        "match": 0,
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "start",
+            "nowy"
+          ],
+          "edges": [
+            "nx"
+          ]
+        }
+      },
+      {
+        "production": "P2",
+        "match": 0,
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "start",
+            "nowy",
+            "nowy_2"
+          ],
+          "edges": [
+            "nx",
+            "nx_2"
+          ]
+        }
+      },
+      {
+        "production": "P2",
+        "match": 0,
+        "note": "lista ma 4 elementy",
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "start",
+            "nowy",
+            "nowy_2",
+            "nowy_3"
+          ],
+          "edges": [
+            "nx",
+            "nx_2",
+            "nx_3"
+          ],
+          "attributes": {
+            "nowy_2": {
+              "ostatni": false
+            },
+            "nowy_3": {
+              "ostatni": true
+            }
+          }
+        }
+      }
+    ]
+  }
+}

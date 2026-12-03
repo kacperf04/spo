@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from .models import GraphValidationError, normalize_graph, normalize_rule
+from .examples import check_all_examples, list_examples, load_example
+from .models import GraphValidationError, normalize_project
 from .spo import adjacency_matrix_csv, apply_spo, find_matches
 
 
@@ -62,6 +63,9 @@ class SPORequestHandler(BaseHTTPRequestHandler):
         if path == "/api/health":
             self._send_json({"status": "ok"})
             return
+        if path.startswith("/api/examples"):
+            self._handle_examples(path)
+            return
 
         static_paths = {
             "/": FRONTEND_ROOT / "index.html",
@@ -78,16 +82,33 @@ class SPORequestHandler(BaseHTTPRequestHandler):
             content_type += "; charset=utf-8"
         self._send_bytes(file_path.read_bytes(), content_type=content_type)
 
+    def _handle_examples(self, path: str) -> None:
+        try:
+            if path in ("/api/examples", "/api/examples/"):
+                self._send_json({"examples": list_examples()})
+            elif path == "/api/examples/check":
+                results = check_all_examples()
+                self._send_json({"ok": all(item["ok"] for item in results), "results": results})
+            else:
+                self._send_json(load_example(path.removeprefix("/api/examples/")))
+        except GraphValidationError as exc:
+            self._send_json({"error": str(exc)}, HTTPStatus.NOT_FOUND)
+
     def do_POST(self) -> None:  # noqa: N802
         path = urlparse(self.path).path
         try:
             body = self._read_json()
+            if not isinstance(body, dict):
+                raise GraphValidationError("Treść żądania musi być obiektem JSON.")
             if path == "/api/validate":
-                graph = normalize_graph(body.get("graph", {}), "grafie G")
-                rule = normalize_rule(body.get("rule", {}))
-                self._send_json({"graph": graph, "rule": rule})
+                self._send_json(normalize_project(body))
             elif path == "/api/matches":
-                result = find_matches(body.get("graph", {}), body.get("left", {}), body.get("limit", 250))
+                result = find_matches(
+                    body.get("graph", {}),
+                    body.get("left", {}),
+                    body.get("limit", 250),
+                    trace=bool(body.get("trace", False)),
+                )
                 self._send_json(result)
             elif path == "/api/apply":
                 result = apply_spo(body.get("graph", {}), body.get("rule", {}), body.get("match"))
