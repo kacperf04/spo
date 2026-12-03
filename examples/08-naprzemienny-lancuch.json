@@ -1,0 +1,630 @@
+{
+  "title": "8. Naprzemienny łańcuch S→a→b→a→…",
+  "description": "Każdy łańcuch S→a→a→…→a zamieniamy na naprzemienny S→a→b→a→b→… przy tej samej długości. Produkcje zmieniają etykietę zachowanego węzła (a → b) zamiast go usuwać. Węzły zachowują identyfikatory, nie ma wiszących krawędzi, wystarczą 2 produkcje i kolejność nie ma znaczenia. Parzysty łańcuch kończy się na b, nieparzysty na a. Użyj „Zastosuj do skutku”.",
+  "graph": {
+    "nodes": [
+      {
+        "id": "p_s",
+        "label": "S",
+        "attributes": {},
+        "position": {
+          "x": 80,
+          "y": 200
+        }
+      },
+      {
+        "id": "p_a1",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 210,
+          "y": 200
+        }
+      },
+      {
+        "id": "p_a2",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 340,
+          "y": 200
+        }
+      },
+      {
+        "id": "p_a3",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 470,
+          "y": 200
+        }
+      },
+      {
+        "id": "p_a4",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 600,
+          "y": 200
+        }
+      },
+      {
+        "id": "p_a5",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 730,
+          "y": 200
+        }
+      },
+      {
+        "id": "p_a6",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 860,
+          "y": 200
+        }
+      },
+      {
+        "id": "n_s",
+        "label": "S",
+        "attributes": {},
+        "position": {
+          "x": 80,
+          "y": 360
+        }
+      },
+      {
+        "id": "n_a1",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 210,
+          "y": 360
+        }
+      },
+      {
+        "id": "n_a2",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 340,
+          "y": 360
+        }
+      },
+      {
+        "id": "n_a3",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 470,
+          "y": 360
+        }
+      },
+      {
+        "id": "n_a4",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 600,
+          "y": 360
+        }
+      },
+      {
+        "id": "n_a5",
+        "label": "a",
+        "attributes": {},
+        "position": {
+          "x": 730,
+          "y": 360
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "p_e1",
+        "source": "p_s",
+        "target": "p_a1",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "p_e2",
+        "source": "p_a1",
+        "target": "p_a2",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "p_e3",
+        "source": "p_a2",
+        "target": "p_a3",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "p_e4",
+        "source": "p_a3",
+        "target": "p_a4",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "p_e5",
+        "source": "p_a4",
+        "target": "p_a5",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "p_e6",
+        "source": "p_a5",
+        "target": "p_a6",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "n_e1",
+        "source": "n_s",
+        "target": "n_a1",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "n_e2",
+        "source": "n_a1",
+        "target": "n_a2",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "n_e3",
+        "source": "n_a2",
+        "target": "n_a3",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "n_e4",
+        "source": "n_a3",
+        "target": "n_a4",
+        "label": "",
+        "attributes": {}
+      },
+      {
+        "id": "n_e5",
+        "source": "n_a4",
+        "target": "n_a5",
+        "label": "",
+        "attributes": {}
+      }
+    ]
+  },
+  "productions": [
+    {
+      "id": "P1",
+      "name": "Początek: S→a→a ⇒ S→a→b",
+      "description": "Wszystko zachowane, z zmienia tylko etykietę a → b (włączona zmiana etykiet). Nic nie jest usuwane, więc nie ma wiszących krawędzi.",
+      "relabel": true,
+      "left": {
+        "nodes": [
+          {
+            "id": "x",
+            "label": "S",
+            "attributes": {},
+            "position": {
+              "x": 80,
+              "y": 160
+            }
+          },
+          {
+            "id": "y",
+            "label": "a",
+            "attributes": {},
+            "position": {
+              "x": 210,
+              "y": 160
+            }
+          },
+          {
+            "id": "z",
+            "label": "a",
+            "attributes": {},
+            "position": {
+              "x": 340,
+              "y": 160
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "l1",
+            "source": "x",
+            "target": "y",
+            "label": "",
+            "attributes": {}
+          },
+          {
+            "id": "l2",
+            "source": "y",
+            "target": "z",
+            "label": "",
+            "attributes": {}
+          }
+        ]
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "X",
+            "label": "S",
+            "attributes": {},
+            "position": {
+              "x": 80,
+              "y": 160
+            }
+          },
+          {
+            "id": "Y",
+            "label": "a",
+            "attributes": {},
+            "position": {
+              "x": 210,
+              "y": 160
+            }
+          },
+          {
+            "id": "Z",
+            "label": "b",
+            "attributes": {},
+            "position": {
+              "x": 340,
+              "y": 160
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1",
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "attributes": {}
+          },
+          {
+            "id": "r2",
+            "source": "Y",
+            "target": "Z",
+            "label": "",
+            "attributes": {}
+          }
+        ]
+      },
+      "mapping": {
+        "nodes": {
+          "x": "X",
+          "y": "Y",
+          "z": "Z"
+        },
+        "edges": {
+          "l1": "r1",
+          "l2": "r2"
+        }
+      }
+    },
+    {
+      "id": "P2",
+      "name": "Dalej: b→a→a ⇒ b→a→b",
+      "description": "Kontekst b→a pilnuje naprzemienności. Można ją zastosować w dowolnym miejscu i kolejności – łańcuch nigdy się nie rozspaja.",
+      "relabel": true,
+      "left": {
+        "nodes": [
+          {
+            "id": "x",
+            "label": "b",
+            "attributes": {},
+            "position": {
+              "x": 80,
+              "y": 160
+            }
+          },
+          {
+            "id": "y",
+            "label": "a",
+            "attributes": {},
+            "position": {
+              "x": 210,
+              "y": 160
+            }
+          },
+          {
+            "id": "z",
+            "label": "a",
+            "attributes": {},
+            "position": {
+              "x": 340,
+              "y": 160
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "l1",
+            "source": "x",
+            "target": "y",
+            "label": "",
+            "attributes": {}
+          },
+          {
+            "id": "l2",
+            "source": "y",
+            "target": "z",
+            "label": "",
+            "attributes": {}
+          }
+        ]
+      },
+      "right": {
+        "nodes": [
+          {
+            "id": "X",
+            "label": "b",
+            "attributes": {},
+            "position": {
+              "x": 80,
+              "y": 160
+            }
+          },
+          {
+            "id": "Y",
+            "label": "a",
+            "attributes": {},
+            "position": {
+              "x": 210,
+              "y": 160
+            }
+          },
+          {
+            "id": "Z",
+            "label": "b",
+            "attributes": {},
+            "position": {
+              "x": 340,
+              "y": 160
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1",
+            "source": "X",
+            "target": "Y",
+            "label": "",
+            "attributes": {}
+          },
+          {
+            "id": "r2",
+            "source": "Y",
+            "target": "Z",
+            "label": "",
+            "attributes": {}
+          }
+        ]
+      },
+      "mapping": {
+        "nodes": {
+          "x": "X",
+          "y": "Y",
+          "z": "Z"
+        },
+        "edges": {
+          "l1": "r1",
+          "l2": "r2"
+        }
+      }
+    }
+  ],
+  "activeProduction": "P1",
+  "history": [],
+  "historyIndex": 0,
+  "scenario": {
+    "steps": [
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "p_a2: etykieta a → b",
+        "expect": {
+          "matches": 2,
+          "nodes": [
+            "n_a1",
+            "n_a2",
+            "n_a3",
+            "n_a4",
+            "n_a5",
+            "n_s",
+            "p_a1",
+            "p_a2",
+            "p_a3",
+            "p_a4",
+            "p_a5",
+            "p_a6",
+            "p_s"
+          ],
+          "edges": [
+            "n_e1",
+            "n_e2",
+            "n_e3",
+            "n_e4",
+            "n_e5",
+            "p_e1",
+            "p_e2",
+            "p_e3",
+            "p_e4",
+            "p_e5",
+            "p_e6"
+          ],
+          "deletedNodes": [],
+          "deletedEdges": [],
+          "addedNodes": []
+        }
+      },
+      {
+        "production": "P1",
+        "match": 0,
+        "note": "n_a2: etykieta a → b",
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "n_a1",
+            "n_a2",
+            "n_a3",
+            "n_a4",
+            "n_a5",
+            "n_s",
+            "p_a1",
+            "p_a2",
+            "p_a3",
+            "p_a4",
+            "p_a5",
+            "p_a6",
+            "p_s"
+          ],
+          "edges": [
+            "n_e1",
+            "n_e2",
+            "n_e3",
+            "n_e4",
+            "n_e5",
+            "p_e1",
+            "p_e2",
+            "p_e3",
+            "p_e4",
+            "p_e5",
+            "p_e6"
+          ],
+          "deletedNodes": [],
+          "deletedEdges": [],
+          "addedNodes": []
+        }
+      },
+      {
+        "production": "P2",
+        "match": 0,
+        "note": "p_a4: etykieta a → b",
+        "expect": {
+          "matches": 2,
+          "nodes": [
+            "n_a1",
+            "n_a2",
+            "n_a3",
+            "n_a4",
+            "n_a5",
+            "n_s",
+            "p_a1",
+            "p_a2",
+            "p_a3",
+            "p_a4",
+            "p_a5",
+            "p_a6",
+            "p_s"
+          ],
+          "edges": [
+            "n_e1",
+            "n_e2",
+            "n_e3",
+            "n_e4",
+            "n_e5",
+            "p_e1",
+            "p_e2",
+            "p_e3",
+            "p_e4",
+            "p_e5",
+            "p_e6"
+          ],
+          "deletedNodes": [],
+          "deletedEdges": [],
+          "addedNodes": []
+        }
+      },
+      {
+        "production": "P2",
+        "match": 0,
+        "note": "p_a6: etykieta a → b",
+        "expect": {
+          "matches": 2,
+          "nodes": [
+            "n_a1",
+            "n_a2",
+            "n_a3",
+            "n_a4",
+            "n_a5",
+            "n_s",
+            "p_a1",
+            "p_a2",
+            "p_a3",
+            "p_a4",
+            "p_a5",
+            "p_a6",
+            "p_s"
+          ],
+          "edges": [
+            "n_e1",
+            "n_e2",
+            "n_e3",
+            "n_e4",
+            "n_e5",
+            "p_e1",
+            "p_e2",
+            "p_e3",
+            "p_e4",
+            "p_e5",
+            "p_e6"
+          ],
+          "deletedNodes": [],
+          "deletedEdges": [],
+          "addedNodes": []
+        }
+      },
+      {
+        "production": "P2",
+        "match": 0,
+        "note": "n_a4: etykieta a → b",
+        "expect": {
+          "matches": 1,
+          "nodes": [
+            "n_a1",
+            "n_a2",
+            "n_a3",
+            "n_a4",
+            "n_a5",
+            "n_s",
+            "p_a1",
+            "p_a2",
+            "p_a3",
+            "p_a4",
+            "p_a5",
+            "p_a6",
+            "p_s"
+          ],
+          "edges": [
+            "n_e1",
+            "n_e2",
+            "n_e3",
+            "n_e4",
+            "n_e5",
+            "p_e1",
+            "p_e2",
+            "p_e3",
+            "p_e4",
+            "p_e5",
+            "p_e6"
+          ],
+          "deletedNodes": [],
+          "deletedEdges": [],
+          "addedNodes": []
+        }
+      }
+    ]
+  }
+}

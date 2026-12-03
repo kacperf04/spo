@@ -1,7 +1,8 @@
 import unittest
 
 from app.models import GraphValidationError, normalize_project, normalize_rule
-from app.spo import adjacency_matrix_csv, apply_spo, find_matches
+from app.examples import load_example
+from app.spo import adjacency_matrix_csv, apply_spo, apply_until_done, find_matches
 
 
 def node(identifier, label, x=100, y=100, attributes=None):
@@ -189,6 +190,89 @@ class ExportTests(unittest.TestCase):
                     "mapping": {"nodes": {"a": "x", "b": "y"}, "edges": {"e": "f"}},
                 }
             )
+
+
+class RelabelTests(unittest.TestCase):
+    rule = {
+        "left": {"nodes": [{"id": "x", "label": "a"}]},
+        "right": {"nodes": [{"id": "X", "label": "b"}]},
+        "mapping": {"nodes": {"x": "X"}},
+    }
+
+    def test_label_change_is_rejected_by_default(self):
+        with self.assertRaises(GraphValidationError):
+            normalize_rule(self.rule)
+
+    def test_label_change_keeps_node_id_and_edges(self):
+        graph = {
+            "nodes": [{"id": "s", "label": "S"}, {"id": "n1", "label": "a"}, {"id": "n2", "label": "c"}],
+            "edges": [{"id": "e1", "source": "s", "target": "n1"}, {"id": "e2", "source": "n1", "target": "n2"}],
+        }
+        rule = {**self.rule, "relabel": True}
+        result = apply_spo(graph, rule, find_matches(graph, rule["left"])["matches"][0])
+        labels = {node["id"]: node["label"] for node in result["graph"]["nodes"]}
+        self.assertEqual(labels["n1"], "b")
+        self.assertEqual(len(result["graph"]["edges"]), 2)
+        self.assertEqual(result["changes"]["deletedNodes"], [])
+
+
+class ApplyUntilDoneTests(unittest.TestCase):
+    """Example 8: S→a→a→…→a becomes S→a→b→a→…→b for a chain of any length."""
+
+    @staticmethod
+    def chain_graph(length):
+        nodes = [{"id": "s", "label": "S"}] + [{"id": f"a{i}", "label": "a"} for i in range(1, length + 1)]
+        ids = [node["id"] for node in nodes]
+        edges = [{"id": f"e{i}", "source": ids[i - 1], "target": ids[i]} for i in range(1, len(ids))]
+        return {"nodes": nodes, "edges": edges}
+
+    @staticmethod
+    def read_chain(graph):
+        labels = {node["id"]: node["label"] for node in graph["nodes"]}
+        following = {edge["source"]: edge["target"] for edge in graph["edges"]}
+        current, chain = "s", ["S"]
+        while current in following:
+            current = following[current]
+            chain.append(labels[current])
+        return chain
+
+    def test_alternating_chain_for_many_lengths(self):
+        productions = load_example("08-naprzemienny-lancuch")["productions"]
+        for length in range(1, 31):
+            with self.subTest(length=length):
+                result = apply_until_done(self.chain_graph(length), productions)
+                self.assertTrue(result["finished"])
+                expected = ["S"] + ["a" if i % 2 else "b" for i in range(1, length + 1)]
+                self.assertEqual(self.read_chain(result["graph"]), expected)
+                self.assertEqual(len(result["graph"]["nodes"]), length + 1)
+                self.assertEqual(len(result["graph"]["edges"]), length)
+                self.assertEqual(len(result["steps"]), length // 2)
+
+    def test_any_order_never_deletes_anything(self):
+        import random
+
+        productions = load_example("08-naprzemienny-lancuch")["productions"]
+        rng = random.Random(7)
+        for length in range(1, 31):
+            with self.subTest(length=length):
+                graph = self.chain_graph(length)
+                while True:
+                    options = [(p, m) for p in productions for m in find_matches(graph, p["left"])["matches"]]
+                    if not options:
+                        break
+                    production, match = rng.choice(options)
+                    result = apply_spo(graph, production, match)
+                    self.assertFalse(result["changes"]["deletedNodes"] or result["changes"]["deletedEdges"])
+                    graph = result["graph"]
+                expected = ["S"] + ["a" if i % 2 else "b" for i in range(1, length + 1)]
+                self.assertEqual(self.read_chain(graph), expected)
+                self.assertEqual(sorted(n["id"] for n in graph["nodes"]), sorted(n["id"] for n in self.chain_graph(length)["nodes"]))
+
+    def test_stops_after_max_steps_when_production_always_matches(self):
+        grow = {"id": "P1", "left": {}, "right": {"nodes": [{"id": "n", "label": "x"}]}, "mapping": {}}
+        result = apply_until_done({"nodes": [], "edges": []}, [grow], max_steps=5)
+        self.assertFalse(result["finished"])
+        self.assertEqual(len(result["graph"]["nodes"]), 5)
 
 
 if __name__ == "__main__":
