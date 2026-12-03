@@ -141,6 +141,9 @@
               <span class="panel-kicker">Produkcja</span>
               <input id="production-name" class="production-name" aria-label="Nazwa produkcji" autocomplete="off" />
               <input id="production-description" class="production-description" aria-label="Opis produkcji" placeholder="opis produkcji (opcjonalnie)" autocomplete="off" />
+              <label class="production-option" title="Zachowany element może dostać w R inną etykietę niż w L – wtedy nie jest usuwany, więc jego krawędzie zostają (ten sam identyfikator węzła).">
+                <input id="production-relabel" type="checkbox" /> zmiana etykiet zachowanych elementów (a → b bez usuwania)
+              </label>
             </div>
             <div class="legend">
               <span><i class="legend-dot preserve"></i>zachowany (numer = para L↔R)</span>
@@ -173,6 +176,9 @@
             <div class="graph-actions">
               <button class="button button-quiet" id="trace-button" type="button" title="Odtwórz krok po kroku, jak algorytm szuka dopasowań L w G">
                 Animuj wyszukiwanie
+              </button>
+              <button class="button button-quiet" id="run-all-button" type="button" title="Stosuj produkcje według kolejności na liście (wyżej = ważniejsza), aż żadna nie ma dopasowania w G">
+                Zastosuj do skutku
               </button>
               <button class="button button-primary" id="find-button" type="button">Znajdź dopasowania</button>
             </div>

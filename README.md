@@ -29,6 +29,10 @@ Ekran ma trzy kolumny:
   przełącznik „Produkcja + G / Produkcja / Graf G” pozwala powiększyć jedną część;
 - **po prawej** właściwości zaznaczonego elementu i mapowanie **„Co zachować”** (L → R).
 
+Opcja **„zmiana etykiet zachowanych elementów”** (pole `relabel` produkcji) pozwala zachowanemu
+elementowi dostać w R inną etykietę niż w L. Wtedy nie jest usuwany: zachowuje identyfikator i krawędzie.
+Bez niej (czyste SPO) zmiana etykiety oznacza usunięcie i dodanie węzła.
+
 Kolory w produkcji: niebieski = zachowany (numer łączy parę L↔R), czerwony = usuwany,
 zielony = dodawany.
 
@@ -38,9 +42,11 @@ zielony = dodawany.
 3. **Znajdź dopasowania** i wybierz jedno (odznaki w G pokazują węzeł L).
 4. **Zastosuj produkcję** albo **Krok po kroku**, żeby zobaczyć 5 etapów SPO:
    dopasowanie, usunięcie L∖R, wiszące krawędzie, graf pośredni, dodanie R∖L.
-5. **Animuj wyszukiwanie** odtwarza backtracking algorytmu dopasowania
+5. **Zastosuj do skutku** stosuje produkcje według kolejności na liście (wyżej = ważniejsza),
+   aż żadna nie ma dopasowania; każdy krok trafia do historii.
+6. **Animuj wyszukiwanie** odtwarza backtracking algorytmu dopasowania
    (kandydaci, próby, odrzucenia, powroty, znalezione dopasowania).
-6. **Cofnij / Ponów** (Ctrl+Z / Ctrl+Shift+Z) lub kliknięcie wpisu historii przywraca
+7. **Cofnij / Ponów** (Ctrl+Z / Ctrl+Shift+Z) lub kliknięcie wpisu historii przywraca
    dowolny wcześniejszy stan G. Ręczna edycja G po cofnięciu usuwa „przyszłe” kroki.
 
 Projekt zapisuje się automatycznie w przeglądarce i można go pobrać/wczytać jako JSON.
@@ -58,6 +64,7 @@ Przycisk **Przykłady i testy** wczytuje gotowe scenariusze z katalogu `examples
 | 5. Usuwanie samej krawędzi | zachowane węzły, krawędź równoległa o innej etykiecie zostaje |
 | 6. Pętle i krawędzie równoległe | dopasowanie pętli, multikrawędzie, eksport CSV |
 | 7. Brak dopasowania | produkcja bez dopasowania, potem z dopasowaniem |
+| 8. Naprzemienny łańcuch | S→a→a→…→a ⇒ S→a→b→a→…, ta sama długość, łańcuch parzysty i nieparzysty; zmiana etykiet a → b bez usuwania węzłów, „Zastosuj do skutku” |
 
 Każdy przykład ma scenariusz (kroki: produkcja, numer dopasowania, oczekiwany wynik).
 W panelu scenariusza **Przygotuj krok** wybiera produkcję i dopasowanie, a potem wystarczy

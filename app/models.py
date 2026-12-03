@@ -116,6 +116,11 @@ def normalize_rule(raw: Any) -> dict[str, Any]:
     left = normalize_graph(raw.get("left", {}), "lewej stronie reguły")
     right = normalize_graph(raw.get("right", {}), "prawej stronie reguły")
     mapping = normalize_mapping(raw.get("mapping", {}))
+    # Strict SPO: a preserved element keeps its label. With "relabel" the rule may
+    # change the label of a preserved node/edge (like attributes), so it is not deleted.
+    relabel = raw.get("relabel", False)
+    if not isinstance(relabel, bool):
+        raise GraphValidationError("Pole relabel musi mieć wartość true albo false.")
 
     left_nodes = {node["id"]: node for node in left["nodes"]}
     right_nodes = {node["id"]: node for node in right["nodes"]}
@@ -125,9 +130,10 @@ def normalize_rule(raw: Any) -> dict[str, Any]:
     for left_id, right_id in mapping["nodes"].items():
         if left_id not in left_nodes or right_id not in right_nodes:
             raise GraphValidationError(f"Mapowanie węzłów {left_id} do {right_id} wskazuje brakujący element.")
-        if left_nodes[left_id]["label"] != right_nodes[right_id]["label"]:
+        if not relabel and left_nodes[left_id]["label"] != right_nodes[right_id]["label"]:
             raise GraphValidationError(
-                f"Zachowywane węzły {left_id} i {right_id} muszą mieć tę samą etykietę."
+                f"Zachowywane węzły {left_id} i {right_id} muszą mieć tę samą etykietę "
+                "(albo włącz w produkcji zmianę etykiet)."
             )
 
     for left_id, right_id in mapping["edges"].items():
@@ -137,9 +143,10 @@ def normalize_rule(raw: Any) -> dict[str, Any]:
             )
         left_edge = left_edges[left_id]
         right_edge = right_edges[right_id]
-        if left_edge["label"] != right_edge["label"]:
+        if not relabel and left_edge["label"] != right_edge["label"]:
             raise GraphValidationError(
-                f"Zachowywane krawędzie {left_id} i {right_id} muszą mieć tę samą etykietę."
+                f"Zachowywane krawędzie {left_id} i {right_id} muszą mieć tę samą etykietę "
+                "(albo włącz w produkcji zmianę etykiet)."
             )
         if mapping["nodes"].get(left_edge["source"]) != right_edge["source"] or mapping[
             "nodes"
@@ -148,7 +155,7 @@ def normalize_rule(raw: Any) -> dict[str, Any]:
                 f"Mapowanie krawędzi {left_id} do {right_id} nie zachowuje jej końców."
             )
 
-    return {"left": left, "right": right, "mapping": mapping}
+    return {"left": left, "right": right, "mapping": mapping, "relabel": relabel}
 
 
 def normalize_match(raw: Any) -> dict[str, dict[str, str]]:

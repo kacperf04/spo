@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from .examples import check_all_examples, list_examples, load_example
 from .models import GraphValidationError, normalize_project
-from .spo import adjacency_matrix_csv, apply_spo, find_matches
+from .spo import adjacency_matrix_csv, apply_spo, apply_until_done, find_matches
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -112,6 +112,11 @@ class SPORequestHandler(BaseHTTPRequestHandler):
                 self._send_json(result)
             elif path == "/api/apply":
                 result = apply_spo(body.get("graph", {}), body.get("rule", {}), body.get("match"))
+                self._send_json(result)
+            elif path == "/api/run":
+                result = apply_until_done(
+                    body.get("graph", {}), body.get("productions", []), body.get("maxSteps", 500)
+                )
                 self._send_json(result)
             elif path == "/api/export/adjacency":
                 csv_text = adjacency_matrix_csv(body.get("graph", {}))

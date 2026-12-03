@@ -418,6 +418,8 @@ details[open] > .scenario-summary::after { transform: rotate(-135deg) translateY
 }
 .production-name { font-size: 15px; font-weight: 700; margin-left: -5px; max-width: 260px; }
 .production-description { color: var(--muted); font-size: 11.5px; min-width: 0; }
+.production-option { align-items: center; color: var(--muted); display: flex; font-size: 11px; gap: 5px; padding: 0 6px; }
+.production-option input { margin: 0; }
 .production-name:hover, .production-description:hover { border-color: var(--border); }
 .production-name:focus, .production-description:focus { background: white; border-color: var(--blue); outline: none; }
 

@@ -47,6 +47,7 @@ const el = {
   productionName: $("#production-name"),
   productionDescription: $("#production-description"),
   productionArrowLabel: $("#production-arrow-label"),
+  productionRelabel: $("#production-relabel"),
   deleteProduction: $("#delete-production"),
   scenarioSection: $("#scenario-section"),
   scenarioDetails: $("#scenario-details"),
@@ -59,6 +60,7 @@ const el = {
   previewBadge: $("#preview-badge"),
   findButton: $("#find-button"),
   traceButton: $("#trace-button"),
+  runAllButton: $("#run-all-button"),
   matchTray: $("#match-tray"),
   matchSummary: $("#match-summary"),
   matchList: $("#match-list"),
@@ -165,6 +167,7 @@ const emptyProduction = (id, name = id) => ({
   left: emptyGraph(),
   right: emptyGraph(),
   mapping: { nodes: {}, edges: {} },
+  relabel: false,
 });
 
 function emptyProject() {
@@ -190,6 +193,7 @@ function migrateProject(raw) {
     production.mapping ||= {};
     production.mapping.nodes ||= {};
     production.mapping.edges ||= {};
+    production.relabel = Boolean(production.relabel);
   });
   project.graph ||= emptyGraph();
   if (!project.productions.some((production) => production.id === project.activeProduction)) {
@@ -299,7 +303,7 @@ function commitApplication({ prod, match, result, before }) {
   const project = state.project;
   project.history = project.history.slice(0, project.historyIndex);
   const entry = {
-    id: `h${Date.now()}`,
+    id: `h${Date.now()}-${project.history.length}`,
     productionId: prod.id,
     productionName: prod.name,
     match: { nodeMapping: clone(match.nodeMapping), edgeMapping: clone(match.edgeMapping) },
@@ -637,6 +641,8 @@ function renderProductions() {
   if (document.activeElement !== el.productionDescription) el.productionDescription.value = prod.description;
   el.productionName.disabled = Boolean(state.player);
   el.productionDescription.disabled = Boolean(state.player);
+  el.productionRelabel.checked = Boolean(prod.relabel);
+  el.productionRelabel.disabled = Boolean(state.player);
   el.productionArrowLabel.textContent = prod.id;
   document.querySelectorAll("[data-count-for]").forEach((item) => {
     item.textContent = countText(graphFor(item.dataset.countFor));
@@ -720,6 +726,7 @@ function renderGraphPanel() {
   el.previewBadge.hidden = !state.player;
   el.findButton.disabled = Boolean(state.player);
   el.traceButton.disabled = Boolean(state.player);
+  el.runAllButton.disabled = Boolean(state.player);
 
   el.matchTray.hidden = !state.matchesSearched || Boolean(state.player);
   el.applyButton.disabled = !selectedMatch();
@@ -806,7 +813,7 @@ function mappingOptions(kind, leftItem) {
   const used = new Set(Object.values(prod.mapping[kind]));
   const current = prod.mapping[kind][leftItem.id];
   return rightItems.filter((candidate) => {
-    if (candidate.label !== leftItem.label) return false;
+    if (!prod.relabel && candidate.label !== leftItem.label) return false;
     if (used.has(candidate.id) && candidate.id !== current) return false;
     if (kind === "edges") {
       const nodeMap = prod.mapping.nodes;
@@ -834,7 +841,10 @@ function renderMappings() {
         .map((item) => {
           const current = prod.mapping[kind][item.id] || "";
           const options = mappingOptions(kind, item)
-            .map((candidate) => `<option value="${escapeMarkup(candidate.id)}" ${candidate.id === current ? "selected" : ""}>zachowaj jako ${escapeMarkup(candidate.id)}</option>`)
+            .map((candidate) => {
+              const relabel = candidate.label !== item.label ? ` (etykieta ${item.label || "∅"} → ${candidate.label || "∅"})` : "";
+              return `<option value="${escapeMarkup(candidate.id)}" ${candidate.id === current ? "selected" : ""}>zachowaj jako ${escapeMarkup(candidate.id)}${escapeMarkup(relabel)}</option>`;
+            })
             .join("");
           const number = kind === "nodes" && numbers[item.id] ? `<i class="mapping-number">${numbers[item.id]}</i>` : "";
           return `<div class="mapping-row ${current ? "is-preserved" : "is-removed"}">
@@ -1045,7 +1055,7 @@ function cleanEdgeMappings() {
   const leftNodes = Object.fromEntries(prod.left.nodes.map((node) => [node.id, node]));
   const rightNodes = Object.fromEntries(prod.right.nodes.map((node) => [node.id, node]));
   Object.entries(prod.mapping.nodes).forEach(([leftId, rightId]) => {
-    if (!leftNodes[leftId] || !rightNodes[rightId] || leftNodes[leftId].label !== rightNodes[rightId].label) {
+    if (!leftNodes[leftId] || !rightNodes[rightId] || (!prod.relabel && leftNodes[leftId].label !== rightNodes[rightId].label)) {
       delete prod.mapping.nodes[leftId];
     }
   });
@@ -1053,7 +1063,7 @@ function cleanEdgeMappings() {
   Object.entries(prod.mapping.edges).forEach(([leftId, rightId]) => {
     const left = leftEdges[leftId];
     const right = rightEdges[rightId];
-    if (!left || !right || left.label !== right.label || nodeMap[left.source] !== right.source || nodeMap[left.target] !== right.target) {
+    if (!left || !right || (!prod.relabel && left.label !== right.label) || nodeMap[left.source] !== right.source || nodeMap[left.target] !== right.target) {
       delete prod.mapping.edges[leftId];
     }
   });
@@ -1269,6 +1279,43 @@ async function stepThroughApplication() {
     });
   } catch (error) {
     toast(error.message, "error");
+  }
+}
+
+/**
+ * Applies productions over and over (list order = priority, first match each time)
+ * until none of them matches G. Every application becomes its own history entry.
+ */
+async function applyUntilDone() {
+  stopPlayer(false);
+  const project = state.project;
+  const button = el.runAllButton;
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Stosuję…";
+  try {
+    const result = await api("/api/run", { graph: project.graph, productions: project.productions, maxSteps: 500 });
+    if (!result.steps.length) {
+      toast("Żadna produkcja nie ma dopasowania w G – nie ma czego zmieniać.", "error");
+      return;
+    }
+    state.preparedScenarioStep = null;
+    result.steps.forEach((step) => {
+      const prod = project.productions.find((item) => item.id === step.productionId);
+      commitApplication({ prod, match: step.match, result: { graph: step.after, changes: step.changes }, before: step.before });
+    });
+    render();
+    const used = result.steps.map((step) => step.productionId).join(" → ");
+    if (result.finished) {
+      toast(`Zastosowano ${result.steps.length} ${plural(result.steps.length, "produkcję", "produkcje", "produkcji")} (${used}). Żadna produkcja nie ma już dopasowania.`);
+    } else {
+      toast(`Przerwano po ${result.steps.length} krokach – produkcje wciąż mają dopasowania (np. pusta L dopasowuje się zawsze).`, "error");
+    }
+  } catch (error) {
+    toast(error.message, "error");
+  } finally {
+    button.textContent = label;
+    button.disabled = Boolean(state.player);
   }
 }
 
@@ -1725,6 +1772,12 @@ el.productionDescription.addEventListener("input", () => {
   production().description = el.productionDescription.value;
   saveProject();
 });
+el.productionRelabel.addEventListener("change", () => {
+  production().relabel = el.productionRelabel.checked;
+  if (!production().relabel) cleanEdgeMappings();
+  render();
+  saveProject();
+});
 $("#add-production").addEventListener("click", addProduction);
 $("#duplicate-production").addEventListener("click", duplicateProduction);
 el.deleteProduction.addEventListener("click", deleteProduction);
@@ -1752,6 +1805,7 @@ $("#scenario-reset").addEventListener("click", resetScenario);
 
 el.findButton.addEventListener("click", () => findGraphMatches());
 el.traceButton.addEventListener("click", () => findGraphMatches({ trace: true }));
+el.runAllButton.addEventListener("click", applyUntilDone);
 el.matchList.addEventListener("click", (event) => {
   const card = event.target.closest("[data-match-id]");
   if (!card) return;

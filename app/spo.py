@@ -368,6 +368,52 @@ def apply_spo(raw_graph: Any, raw_rule: Any, raw_match: Any) -> dict[str, Any]:
     }
 
 
+def apply_until_done(raw_graph: Any, raw_productions: Any, max_steps: int = 500) -> dict[str, Any]:
+    """Apply productions repeatedly until none of them has a match in G.
+
+    Productions are tried in list order (earlier = higher priority); in every step
+    the first production with a match is applied at its first match. This is how a
+    whole graph of any size is rewritten: one SPO step changes one occurrence of L.
+    """
+    graph = normalize_graph(raw_graph, "grafie G")
+    if not isinstance(raw_productions, list) or not raw_productions:
+        raise GraphValidationError("Podaj niepustą listę produkcji.")
+    productions = []
+    for index, raw in enumerate(raw_productions):
+        if not isinstance(raw, dict):
+            raise GraphValidationError("Każda produkcja musi być obiektem.")
+        productions.append(
+            {
+                "id": str(raw.get("id", f"P{index + 1}")),
+                "name": str(raw.get("name", "")),
+                "rule": normalize_rule(raw),
+            }
+        )
+    max_steps = max(1, min(int(max_steps), 2000))
+
+    steps: list[dict[str, Any]] = []
+    while len(steps) < max_steps:
+        for production in productions:
+            found = find_matches(graph, production["rule"]["left"], limit=1)["matches"]
+            if found:
+                break
+        else:
+            return {"graph": graph, "steps": steps, "finished": True}
+        result = apply_spo(graph, production["rule"], found[0])
+        steps.append(
+            {
+                "productionId": production["id"],
+                "productionName": production["name"],
+                "match": found[0],
+                "before": graph,
+                "after": result["graph"],
+                "changes": result["changes"],
+            }
+        )
+        graph = result["graph"]
+    return {"graph": graph, "steps": steps, "finished": False}
+
+
 def adjacency_matrix_csv(raw_graph: Any) -> str:
     graph = normalize_graph(raw_graph, "eksportowanym grafie")
     node_ids = [node["id"] for node in graph["nodes"]]
